@@ -3,7 +3,7 @@ package coin.coinzzickmock.feature.push.application;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import coin.coinzzickmock.feature.push.application.dto.PushEventEnvelope;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.io.IOException;
 import java.lang.reflect.Field;

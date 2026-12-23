@@ -8,14 +8,14 @@ import coin.coinzzickmock.feature.push.application.dto.PushEventEnvelope;
 import coin.coinzzickmock.feature.push.application.dto.PushEventType;
 import coin.coinzzickmock.feature.push.application.dto.PushStream;
 import coin.coinzzickmock.feature.push.application.dto.PushTargetType;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import java.time.Duration;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
 
 class PushEventEnvelopeFactoryTest {
     private final PushEventEnvelopeFactory factory = new PushEventEnvelopeFactory(
-            new ObjectMapper().findAndRegisterModules(),
+            new ObjectMapper(),
             new PushPublicationProperties("coin:push:market:v1", "coin:push:trading:v1", 10_000, Duration.ofSeconds(15), Duration.ofSeconds(5))
     );
 

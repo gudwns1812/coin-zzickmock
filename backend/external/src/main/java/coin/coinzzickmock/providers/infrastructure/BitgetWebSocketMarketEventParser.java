@@ -1,7 +1,7 @@
 package coin.coinzzickmock.providers.infrastructure;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -26,7 +26,7 @@ public class BitgetWebSocketMarketEventParser {
             }
 
             JsonNode arg = root.path("arg");
-            String channelName = arg.path("channel").asText();
+            String channelName = arg.path("channel").asString();
             String symbol = firstText(arg.path("instId"), data.get(0).path("instId"), data.get(0).path("symbol"));
             if (symbol == null || symbol.isBlank()) {
                 return List.of();
@@ -58,11 +58,11 @@ public class BitgetWebSocketMarketEventParser {
     private List<BitgetWebSocketMarketEvent> parseTrades(String symbol, JsonNode data, Instant receivedAt) {
         List<BitgetWebSocketMarketEvent> events = new ArrayList<>();
         for (JsonNode item : data) {
-            String tradeId = item.path("tradeId").asText(null);
+            String tradeId = item.path("tradeId").asString(null);
             BigDecimal price = decimal(item.path("price"));
             BigDecimal size = decimal(item.path("size"));
             Instant sourceEventTime = instant(item.path("ts"));
-            String side = item.path("side").asText(null);
+            String side = item.path("side").asString(null);
             if (price == null || size == null || sourceEventTime == null) {
                 continue;
             }
@@ -158,30 +158,30 @@ public class BitgetWebSocketMarketEventParser {
 
     private static String firstText(JsonNode... nodes) {
         for (JsonNode node : nodes) {
-            if (node != null && !node.isMissingNode() && !node.isNull() && !node.asText().isBlank()) {
-                return node.asText();
+            if (node != null && !node.isMissingNode() && !node.isNull() && !node.asString().isBlank()) {
+                return node.asString();
             }
         }
         return null;
     }
 
     private static BigDecimal decimal(JsonNode node) {
-        if (node == null || node.isMissingNode() || node.isNull() || node.asText().isBlank()) {
+        if (node == null || node.isMissingNode() || node.isNull() || node.asString().isBlank()) {
             return null;
         }
         try {
-            return new BigDecimal(node.asText());
+            return new BigDecimal(node.asString());
         } catch (NumberFormatException exception) {
             return null;
         }
     }
 
     private static Instant instant(JsonNode node) {
-        if (node == null || node.isMissingNode() || node.isNull() || node.asText().isBlank()) {
+        if (node == null || node.isMissingNode() || node.isNull() || node.asString().isBlank()) {
             return null;
         }
         try {
-            return Instant.ofEpochMilli(Long.parseLong(node.asText()));
+            return Instant.ofEpochMilli(Long.parseLong(node.asString()));
         } catch (NumberFormatException exception) {
             return null;
         }

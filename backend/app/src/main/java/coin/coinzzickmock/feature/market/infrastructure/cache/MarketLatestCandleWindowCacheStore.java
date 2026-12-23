@@ -5,7 +5,7 @@ import coin.coinzzickmock.feature.market.latestwindow.application.dto.MarketLate
 import coin.coinzzickmock.feature.market.latestwindow.application.dto.MarketLatestCandleWindowKey;
 import coin.coinzzickmock.feature.market.latestwindow.application.dto.MarketLatestCandleWindowPage;
 import coin.coinzzickmock.providers.infrastructure.config.CoinCacheProperties;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import java.time.Duration;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

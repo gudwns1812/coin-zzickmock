@@ -16,7 +16,7 @@ USE CODEX NATIVE SUBAGENTS FOR INDEPENDENT PARALLEL SUBTASKS WHEN THAT IMPROVES 
 `coin-zzickmock`는 코인 선물 모의 투자 플랫폼이다.
 
 - Frontend: `frontend/`, Next.js 15, React 19, TypeScript, Tailwind CSS 4, React Query, Zustand.
-- Backend: `backend/`, Gradle multi-project, Spring Boot 3.5, Java 17, Spring Data JPA, QueryDSL, Flyway, Redis, MySQL, H2 tests.
+- Backend: `backend/`, Gradle multi-project, Spring Boot 4.0, Java 25, Spring Data JPA, QueryDSL, Flyway, Redis, MySQL, H2 tests.
 - 제품 문서와 설계 기억은 `docs/` 아래에 둔다.
 - 검색용 프로젝트 메모가 `.omx/wiki/`에 있을 수 있다. 빠른 색인으로는 사용할 수 있지만, 구현 규칙은 반드시 `docs/`와 루트 문서 원문으로 확인한다.
 

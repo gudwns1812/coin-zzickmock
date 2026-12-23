@@ -1,6 +1,6 @@
 package coin.coinzzickmock.feature.community.web.request;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import java.util.Set;
 
 public record CommunityPostUpsertRequest(String category, String title, JsonNode contentJson, Set<String> imageObjectKeys) {

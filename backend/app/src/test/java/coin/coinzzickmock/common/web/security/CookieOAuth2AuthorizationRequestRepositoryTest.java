@@ -1,6 +1,6 @@
 package coin.coinzzickmock.common.web.security;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.Cookie;
 import java.time.Clock;
 import java.time.Duration;

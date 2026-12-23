@@ -14,7 +14,7 @@ import coin.coinzzickmock.feature.market.latestwindow.application.dto.MarketLate
 import coin.coinzzickmock.feature.market.latestwindow.application.dto.MarketLatestCandleWindowPage;
 import coin.coinzzickmock.feature.market.domain.MarketCandleInterval;
 import coin.coinzzickmock.providers.infrastructure.config.CoinCacheProperties;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -85,9 +85,7 @@ class MarketLatestCandleWindowCacheStoreTest {
     }
 
     private static ObjectMapper objectMapper() {
-        ObjectMapper objectMapper = new ObjectMapper();
-        objectMapper.findAndRegisterModules();
-        return objectMapper;
+        return new ObjectMapper();
     }
 
     private static CoinCacheProperties cacheProperties(String keyPrefix) {

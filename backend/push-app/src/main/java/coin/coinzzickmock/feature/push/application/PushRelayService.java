@@ -2,8 +2,8 @@ package coin.coinzzickmock.feature.push.application;
 
 import coin.coinzzickmock.feature.push.application.dto.PushEventEnvelope;
 import coin.coinzzickmock.feature.push.application.dto.PushEventType;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.io.IOException;
 import java.time.Duration;
@@ -88,7 +88,7 @@ public class PushRelayService {
     private Object payload(PushEventEnvelope envelope) {
         try {
             return objectMapper.readValue(envelope.payloadJson(), Object.class);
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             throw new IllegalArgumentException("Invalid push payload JSON.", exception);
         }
     }

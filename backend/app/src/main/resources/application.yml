@@ -1,4 +1,7 @@
 spring:
+  jackson:
+    # Keep the Boot 3 / Jackson 2 JSON contract (null primitives, property order) stable on Jackson 3.
+    use-jackson2-defaults: true
   config:
     import: classpath:db.yml
   data:

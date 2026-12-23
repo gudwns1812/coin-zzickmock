@@ -7,7 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import coin.coinzzickmock.feature.leaderboard.application.dto.LeaderboardSnapshotResult;
 import coin.coinzzickmock.feature.leaderboard.domain.LeaderboardMode;
 import coin.coinzzickmock.feature.leaderboard.infrastructure.config.LeaderboardProperties;
@@ -114,7 +114,7 @@ class LeaderboardSnapshotStoreAdapterTest {
         return new LeaderboardSnapshotStoreAdapter(
                 redisTemplate,
                 properties,
-                new ObjectMapper().findAndRegisterModules()
+                new ObjectMapper()
         );
     }
 

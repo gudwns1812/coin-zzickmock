@@ -13,8 +13,8 @@ import coin.coinzzickmock.feature.market.web.MarketSummaryResponse;
 import coin.coinzzickmock.feature.order.application.dto.TradingExecutionEvent;
 import coin.coinzzickmock.feature.order.web.TradingExecutionEventResponse;
 import coin.coinzzickmock.feature.push.application.dto.PushEventEnvelope;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import java.time.Instant;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -178,7 +178,7 @@ public class PushEventEnvelopeFactory {
     private String json(Object payload) {
         try {
             return objectMapper.writeValueAsString(payload);
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             throw new IllegalStateException("Failed to serialize push payload.", exception);
         }
     }

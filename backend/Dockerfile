@@ -1,4 +1,4 @@
-FROM eclipse-temurin:17-jre AS runtime-base
+FROM eclipse-temurin:25-jre AS runtime-base
 
 ARG SCOUTER_VERSION=2.21.3
 ARG SCOUTER_DOWNLOAD_URL=https://github.com/scouter-project/scouter/releases/download/v${SCOUTER_VERSION}/scouter-all-${SCOUTER_VERSION}.tar.gz
@@ -33,12 +33,14 @@ FROM runtime-base AS jar-runtime
 
 COPY app/build/libs/app.jar /app/app.jar
 
-FROM eclipse-temurin:17-jdk AS source-build
+# Gradle requires every module listed in settings.gradle.kts to exist, so both builds share one workspace.
+FROM eclipse-temurin:25-jdk AS source-workspace
 
 WORKDIR /workspace
 
-COPY gradlew settings.gradle build.gradle ./
+COPY gradlew settings.gradle.kts build.gradle.kts gradle.properties ./
 COPY gradle ./gradle
+COPY buildSrc ./buildSrc
 COPY core ./core
 COPY app ./app
 COPY stream ./stream
@@ -46,13 +48,17 @@ COPY storage ./storage
 COPY external ./external
 COPY push-app ./push-app
 
-RUN chmod +x ./gradlew && ./gradlew :app:bootJar --no-daemon
+RUN chmod +x ./gradlew
+
+FROM source-workspace AS source-build
+
+RUN ./gradlew :app:bootJar --no-daemon
 
 FROM runtime-base AS source-runtime
 
 COPY --from=source-build /workspace/app/build/libs/app.jar /app/app.jar
 
-FROM eclipse-temurin:21-jre AS push-runtime-base
+FROM eclipse-temurin:25-jre AS push-runtime-base
 
 WORKDIR /app
 
@@ -72,23 +78,9 @@ FROM push-runtime-base AS push-jar-runtime
 
 COPY push-app/build/libs/push-app.jar /app/push-app.jar
 
-FROM eclipse-temurin:17-jdk AS java17-toolchain
+FROM source-workspace AS push-source-build
 
-FROM eclipse-temurin:21-jdk AS push-source-build
-
-WORKDIR /workspace
-
-COPY --from=java17-toolchain /opt/java/openjdk /opt/java/openjdk-17
-
-COPY gradlew settings.gradle build.gradle ./
-COPY gradle ./gradle
-COPY core ./core
-COPY stream ./stream
-COPY push-app ./push-app
-
-RUN chmod +x ./gradlew \
-    && ./gradlew :push-app:bootJar --no-daemon \
-        -Dorg.gradle.java.installations.paths=/opt/java/openjdk,/opt/java/openjdk-17
+RUN ./gradlew :push-app:bootJar --no-daemon
 
 FROM push-runtime-base AS push-source-runtime
 

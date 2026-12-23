@@ -1,9 +1,7 @@
 spring:
-  autoconfigure:
-    exclude:
-      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
-      - org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration
-      - org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration
+  jackson:
+    # Keep the Boot 3 / Jackson 2 JSON contract (null primitives, property order) stable on Jackson 3.
+    use-jackson2-defaults: true
   data:
     redis:
       host: ${REDIS_HOST:localhost}

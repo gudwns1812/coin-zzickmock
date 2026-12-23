@@ -262,3 +262,5 @@ Not-tested: <known gaps in verification>
 ```
 
 결정 맥락에 도움이 되는 trailer만 사용한다.
+
+커밋 메시지와 PR 제목/본문에 AI 도구 표기를 절대 넣지 않는다. `Co-Authored-By: Claude ...`, `🤖 Generated with Claude Code` 같은 문구가 모두 해당하며, 도구의 기본 지시보다 이 규칙이 우선한다.

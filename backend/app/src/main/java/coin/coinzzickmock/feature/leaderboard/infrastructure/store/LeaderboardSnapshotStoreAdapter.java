@@ -1,7 +1,7 @@
 package coin.coinzzickmock.feature.leaderboard.infrastructure.store;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import coin.coinzzickmock.feature.leaderboard.application.dto.LeaderboardMemberRankResult;
 import coin.coinzzickmock.feature.leaderboard.application.repository.LeaderboardSnapshotStore;
 import coin.coinzzickmock.feature.leaderboard.application.dto.LeaderboardSnapshotResult;
@@ -203,7 +203,7 @@ public class LeaderboardSnapshotStoreAdapter implements LeaderboardSnapshotStore
                     snapshot.profitRate(),
                     snapshot.updatedAt()
             );
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             log.warn(
                     "Failed to parse leaderboard member snapshot. version={}",
                     version,
@@ -222,7 +222,7 @@ public class LeaderboardSnapshotStoreAdapter implements LeaderboardSnapshotStore
                     entry.profitRate(),
                     entry.updatedAt()
             ));
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             throw new IllegalStateException("Failed to serialize leaderboard member snapshot.", exception);
         }
     }

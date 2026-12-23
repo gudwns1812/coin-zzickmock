@@ -3,7 +3,7 @@ package coin.coinzzickmock.common.web.security;
 import coin.coinzzickmock.common.error.ErrorCode;
 import coin.coinzzickmock.common.error.ErrorResponse;
 import coin.coinzzickmock.common.web.FuturesUnsafeMethodOriginFilter;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;

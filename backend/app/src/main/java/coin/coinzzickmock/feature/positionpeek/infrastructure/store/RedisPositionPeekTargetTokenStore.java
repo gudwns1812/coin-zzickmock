@@ -2,8 +2,8 @@ package coin.coinzzickmock.feature.positionpeek.infrastructure.store;
 
 import coin.coinzzickmock.feature.positionpeek.application.dto.PositionPeekTargetTokenPayload;
 import coin.coinzzickmock.feature.positionpeek.application.repository.PositionPeekTargetTokenStore;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import java.time.Duration;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -24,7 +24,7 @@ public class RedisPositionPeekTargetTokenStore implements PositionPeekTargetToke
     public void save(String tokenHash, PositionPeekTargetTokenPayload payload, Duration ttl) {
         try {
             redisTemplate.opsForValue().set(key(tokenHash), objectMapper.writeValueAsString(payload), ttl);
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             throw new IllegalStateException("Failed to serialize position peek target token payload.", exception);
         }
     }
@@ -37,7 +37,7 @@ public class RedisPositionPeekTargetTokenStore implements PositionPeekTargetToke
         }
         try {
             return Optional.of(objectMapper.readValue(json, PositionPeekTargetTokenPayload.class));
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             log.warn("Failed to parse position peek target token payload. tokenHash={}", tokenHash, exception);
             return Optional.empty();
         }

@@ -1,10 +1,10 @@
 package coin.coinzzickmock.common.web.security;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.InvalidKeyException;
 import java.security.MessageDigest;
@@ -77,7 +77,7 @@ public class CookieOAuth2AuthorizationRequestRepository
                 return null;
             }
             return authorizationRequestCookie.toAuthorizationRequest();
-        } catch (IOException | IllegalArgumentException exception) {
+        } catch (JacksonException | IllegalArgumentException exception) {
             return null;
         }
     }
@@ -204,7 +204,7 @@ public class CookieOAuth2AuthorizationRequestRepository
                     issuedAtEpochMillis,
                     expiresAtEpochMillis
             ));
-        } catch (IOException exception) {
+        } catch (JacksonException exception) {
             throw new IllegalStateException("OAuth authorization request cookie cannot be serialized.", exception);
         }
     }

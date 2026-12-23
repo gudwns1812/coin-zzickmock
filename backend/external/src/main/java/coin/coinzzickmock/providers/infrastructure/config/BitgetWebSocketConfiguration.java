@@ -9,7 +9,7 @@ import coin.coinzzickmock.providers.infrastructure.BitgetWebSocketMarketEventTra
 import coin.coinzzickmock.providers.infrastructure.BitgetWebSocketSubscription;
 import coin.coinzzickmock.providers.infrastructure.JavaNetBitgetWebSocketConnectionFactory;
 import coin.coinzzickmock.providers.connector.ProviderMarketRealtimeEvent;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.ArrayList;

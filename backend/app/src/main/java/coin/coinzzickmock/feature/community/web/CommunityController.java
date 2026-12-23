@@ -46,9 +46,9 @@ import coin.coinzzickmock.feature.community.web.response.CommunityPostListRespon
 import coin.coinzzickmock.feature.community.web.response.CommunityPostMutationResponse;
 import coin.coinzzickmock.providers.Providers;
 import coin.coinzzickmock.providers.auth.Actor;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
@@ -286,12 +286,12 @@ public class CommunityController {
         if (contentJson == null || contentJson.isNull()) {
             throw new CoreException(ErrorCode.COMMUNITY_POST_INVALID_CONTENT);
         }
-        if (contentJson.isTextual()) {
-            return contentJson.asText();
+        if (contentJson.isString()) {
+            return contentJson.asString();
         }
         try {
             return objectMapper.writeValueAsString(contentJson);
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             throw new CoreException(ErrorCode.COMMUNITY_POST_INVALID_CONTENT);
         }
     }

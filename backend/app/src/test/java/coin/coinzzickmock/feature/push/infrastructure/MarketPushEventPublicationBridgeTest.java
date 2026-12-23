@@ -9,7 +9,7 @@ import coin.coinzzickmock.feature.market.quote.application.implement.RealtimeMar
 import coin.coinzzickmock.feature.market.domain.MarketCandleInterval;
 import coin.coinzzickmock.feature.push.application.dto.PushEventEnvelope;
 import coin.coinzzickmock.feature.push.application.dto.PushEventType;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 
 class MarketPushEventPublicationBridgeTest {
     private final PushEventEnvelopeFactory envelopeFactory = new PushEventEnvelopeFactory(
-            new ObjectMapper().findAndRegisterModules(),
+            new ObjectMapper(),
             new PushPublicationProperties(
                     "coin:push:market:v1",
                     "coin:push:trading:v1",

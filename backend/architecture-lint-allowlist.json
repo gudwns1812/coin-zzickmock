@@ -1,5 +1,102 @@
 {
   "appApplicationDomainResidue": [],
-  "appLeafConcreteImports": [],
+  "appLeafConcreteImports": [
+    {
+      "filePath": "app/src/main/java/coin/coinzzickmock/common/error/GlobalExceptionHandler.java",
+      "importedType": "coin.coinzzickmock.common.web.SseClientKeyException",
+      "sourceModule": "stream",
+      "reason": "Pre-existing import that the former Groovy lint never detected (GString map keys).",
+      "ownerPhase": "hexagonal-migration",
+      "targetRemovalPhase": "hexagonal-migration"
+    },
+    {
+      "filePath": "app/src/main/java/coin/coinzzickmock/common/error/GlobalExceptionHandler.java",
+      "importedType": "coin.coinzzickmock.common.web.SseSubscriptionLimitExceededException",
+      "sourceModule": "stream",
+      "reason": "Pre-existing import that the former Groovy lint never detected (GString map keys).",
+      "ownerPhase": "hexagonal-migration",
+      "targetRemovalPhase": "hexagonal-migration"
+    },
+    {
+      "filePath": "app/src/main/java/coin/coinzzickmock/feature/push/infrastructure/MarketPushEventPublicationBridge.java",
+      "importedType": "coin.coinzzickmock.feature.market.web.MarketFinalizedCandleIntervalsReader",
+      "sourceModule": "stream",
+      "reason": "Pre-existing import that the former Groovy lint never detected (GString map keys).",
+      "ownerPhase": "hexagonal-migration",
+      "targetRemovalPhase": "hexagonal-migration"
+    },
+    {
+      "filePath": "app/src/main/java/coin/coinzzickmock/feature/push/infrastructure/MarketPushEventPublicationBridge.java",
+      "importedType": "coin.coinzzickmock.feature.market.web.MarketSummaryResponse",
+      "sourceModule": "stream",
+      "reason": "Pre-existing import that the former Groovy lint never detected (GString map keys).",
+      "ownerPhase": "hexagonal-migration",
+      "targetRemovalPhase": "hexagonal-migration"
+    },
+    {
+      "filePath": "app/src/main/java/coin/coinzzickmock/feature/push/infrastructure/PushEventEnvelopeFactory.java",
+      "importedType": "coin.coinzzickmock.feature.market.web.CandleSubscription",
+      "sourceModule": "stream",
+      "reason": "Pre-existing import that the former Groovy lint never detected (GString map keys).",
+      "ownerPhase": "hexagonal-migration",
+      "targetRemovalPhase": "hexagonal-migration"
+    },
+    {
+      "filePath": "app/src/main/java/coin/coinzzickmock/feature/push/infrastructure/PushEventEnvelopeFactory.java",
+      "importedType": "coin.coinzzickmock.feature.market.web.MarketCandleHistoryFinalizedResponse",
+      "sourceModule": "stream",
+      "reason": "Pre-existing import that the former Groovy lint never detected (GString map keys).",
+      "ownerPhase": "hexagonal-migration",
+      "targetRemovalPhase": "hexagonal-migration"
+    },
+    {
+      "filePath": "app/src/main/java/coin/coinzzickmock/feature/push/infrastructure/PushEventEnvelopeFactory.java",
+      "importedType": "coin.coinzzickmock.feature.market.web.MarketCandleResponse",
+      "sourceModule": "stream",
+      "reason": "Pre-existing import that the former Groovy lint never detected (GString map keys).",
+      "ownerPhase": "hexagonal-migration",
+      "targetRemovalPhase": "hexagonal-migration"
+    },
+    {
+      "filePath": "app/src/main/java/coin/coinzzickmock/feature/push/infrastructure/PushEventEnvelopeFactory.java",
+      "importedType": "coin.coinzzickmock.feature.market.web.MarketStreamEventResponse",
+      "sourceModule": "stream",
+      "reason": "Pre-existing import that the former Groovy lint never detected (GString map keys).",
+      "ownerPhase": "hexagonal-migration",
+      "targetRemovalPhase": "hexagonal-migration"
+    },
+    {
+      "filePath": "app/src/main/java/coin/coinzzickmock/feature/push/infrastructure/PushEventEnvelopeFactory.java",
+      "importedType": "coin.coinzzickmock.feature.market.web.MarketStreamEventSource",
+      "sourceModule": "stream",
+      "reason": "Pre-existing import that the former Groovy lint never detected (GString map keys).",
+      "ownerPhase": "hexagonal-migration",
+      "targetRemovalPhase": "hexagonal-migration"
+    },
+    {
+      "filePath": "app/src/main/java/coin/coinzzickmock/feature/push/infrastructure/PushEventEnvelopeFactory.java",
+      "importedType": "coin.coinzzickmock.feature.market.web.MarketSummaryResponse",
+      "sourceModule": "stream",
+      "reason": "Pre-existing import that the former Groovy lint never detected (GString map keys).",
+      "ownerPhase": "hexagonal-migration",
+      "targetRemovalPhase": "hexagonal-migration"
+    },
+    {
+      "filePath": "app/src/main/java/coin/coinzzickmock/feature/push/infrastructure/PushEventEnvelopeFactory.java",
+      "importedType": "coin.coinzzickmock.feature.order.web.TradingExecutionEventResponse",
+      "sourceModule": "stream",
+      "reason": "Pre-existing import that the former Groovy lint never detected (GString map keys).",
+      "ownerPhase": "hexagonal-migration",
+      "targetRemovalPhase": "hexagonal-migration"
+    },
+    {
+      "filePath": "app/src/main/java/coin/coinzzickmock/providers/infrastructure/MicrometerSseTelemetry.java",
+      "importedType": "coin.coinzzickmock.providers.telemetry.SseTelemetry",
+      "sourceModule": "stream",
+      "reason": "Pre-existing import that the former Groovy lint never detected (GString map keys).",
+      "ownerPhase": "hexagonal-migration",
+      "targetRemovalPhase": "hexagonal-migration"
+    }
+  ],
   "appWebJobNonCoreImports": []
 }

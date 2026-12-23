@@ -3,7 +3,7 @@ package coin.coinzzickmock.testsupport;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.test.context.DynamicPropertyRegistrar;
-import org.testcontainers.containers.MySQLContainer;
+import org.testcontainers.mysql.MySQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
 /**
@@ -15,7 +15,7 @@ import org.testcontainers.utility.DockerImageName;
  */
 @TestConfiguration(proxyBeanMethods = false)
 public class MySqlTestContainerConfiguration {
-    private static final MySQLContainer<?> MYSQL = new MySQLContainer<>(DockerImageName.parse("mysql:8.4"))
+    private static final MySQLContainer MYSQL = new MySQLContainer(DockerImageName.parse("mysql:8.4"))
             .withDatabaseName("coin_zzickmock")
             .withCommand(
                     "--character-set-server=utf8mb4",
@@ -39,7 +39,7 @@ public class MySqlTestContainerConfiguration {
         };
     }
 
-    private static MySQLContainer<?> started() {
+    private static MySQLContainer started() {
         MYSQL.start();
         return MYSQL;
     }

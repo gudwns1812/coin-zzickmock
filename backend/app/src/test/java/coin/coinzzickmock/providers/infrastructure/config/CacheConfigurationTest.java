@@ -10,16 +10,16 @@ import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
-import org.springframework.boot.autoconfigure.cache.CacheAutoConfiguration;
-import org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration;
+import org.springframework.boot.cache.autoconfigure.CacheAutoConfiguration;
+import org.springframework.boot.data.redis.autoconfigure.DataRedisAutoConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.data.redis.cache.RedisCacheManager;
-import org.springframework.data.redis.serializer.GenericJackson2JsonRedisSerializer;
+import org.springframework.data.redis.serializer.GenericJacksonJsonRedisSerializer;
 
 class CacheConfigurationTest {
     private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
             .withUserConfiguration(CoinCacheConfiguration.class)
-            .withConfiguration(AutoConfigurations.of(CacheAutoConfiguration.class, RedisAutoConfiguration.class))
+            .withConfiguration(AutoConfigurations.of(CacheAutoConfiguration.class, DataRedisAutoConfiguration.class))
             .withPropertyValues(
                     "coin.cache.redis.enabled=true",
                     "spring.data.redis.host=127.0.0.1",
@@ -46,7 +46,7 @@ class CacheConfigurationTest {
 
     @Test
     void redisValueSerializerSupportsHistoricalCandleInstants() {
-        GenericJackson2JsonRedisSerializer serializer = CoinCacheConfiguration.redisValueSerializer();
+        GenericJacksonJsonRedisSerializer serializer = CoinCacheConfiguration.redisValueSerializer();
         MarketHistoricalCandlePage page = new MarketHistoricalCandlePage(List.of(new MarketCandleResult(
                 Instant.parse("2026-03-01T00:00:00Z"),
                 Instant.parse("2026-03-01T00:01:00Z"),

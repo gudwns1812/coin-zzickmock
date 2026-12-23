@@ -1,7 +1,7 @@
 package coin.coinzzickmock.providers.infrastructure.config;
 
 import coin.coinzzickmock.common.cache.CoinCacheNames;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.jsontype.BasicPolymorphicTypeValidator;
 import java.util.Map;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -13,7 +13,7 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.data.redis.cache.RedisCacheConfiguration;
 import org.springframework.data.redis.cache.RedisCacheManager;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
-import org.springframework.data.redis.serializer.GenericJackson2JsonRedisSerializer;
+import org.springframework.data.redis.serializer.GenericJacksonJsonRedisSerializer;
 import org.springframework.data.redis.serializer.RedisSerializationContext;
 
 @Configuration
@@ -57,12 +57,14 @@ public class CoinCacheConfiguration {
                 .build();
     }
 
-    static GenericJackson2JsonRedisSerializer redisValueSerializer() {
-        ObjectMapper objectMapper = new ObjectMapper();
-        objectMapper.findAndRegisterModules();
-        return GenericJackson2JsonRedisSerializer.builder()
-                .objectMapper(objectMapper)
-                .defaultTyping(true)
+    static GenericJacksonJsonRedisSerializer redisValueSerializer() {
+        BasicPolymorphicTypeValidator cachedTypes = BasicPolymorphicTypeValidator.builder()
+                .allowIfSubType("coin.coinzzickmock.")
+                .allowIfSubType("java.util.")
+                .allowIfSubType("java.time.")
+                .build();
+        return GenericJacksonJsonRedisSerializer.builder()
+                .enableDefaultTyping(cachedTypes)
                 .build();
     }
 }

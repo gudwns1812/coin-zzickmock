@@ -3,7 +3,7 @@ package coin.coinzzickmock.providers.infrastructure;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import coin.coinzzickmock.providers.connector.ProviderMarketCandleInterval;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;

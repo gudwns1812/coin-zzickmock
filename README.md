@@ -35,7 +35,7 @@
 ## 기술 스택
 
 - Frontend: Next.js 15, React 19, TypeScript, Tailwind CSS 4, React Query, Zustand, MSW
-- Backend: Spring Boot 3.5, Java 17, Spring Data JPA, QueryDSL, Flyway, Spring Cache, Redis, MySQL, H2 tests, Actuator,
+- Backend: Spring Boot 4.0, Java 25, Spring Data JPA, QueryDSL, Flyway, Spring Cache, Redis, MySQL, H2 tests, Actuator,
   Micrometer
 - Infra: Docker Compose, Nginx, Redis, MySQL, GitHub Actions
 - Workspace: npm workspace for `frontend/`, Gradle wrapper for `backend/`

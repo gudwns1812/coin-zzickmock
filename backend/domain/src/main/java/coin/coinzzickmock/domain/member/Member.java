@@ -21,6 +21,7 @@ public class Member extends AbstractEntity {
     private String nickname;
     private Email email;
     private String phoneNumber;
+
     private MemberRole role;
     private MemberStatus status;
     private @Nullable Instant withdrawnAt;
@@ -35,12 +36,14 @@ public class Member extends AbstractEntity {
             MemberRegisterInfo info, String loginId, String password, PasswordEncoder encoder) {
         Member member = register(info);
         member.passwordCredential = PasswordCredential.create(loginId, password, encoder);
+
         return member;
     }
 
     public static Member registerWithGoogle(MemberRegisterInfo info, GoogleIdentity googleIdentity) {
         Member member = register(info);
         member.googleIdentity = Objects.requireNonNull(googleIdentity);
+
         return member;
     }
 
@@ -52,18 +55,21 @@ public class Member extends AbstractEntity {
         member.phoneNumber = info.phoneNumber();
         member.role = MemberRole.USER;
         member.status = MemberStatus.ACTIVE;
+
         return member;
     }
 
     public void linkGoogle(GoogleIdentity googleIdentity) {
         requireActive();
         Assert.state(this.googleIdentity == null, "이미 구글 계정이 연결되어 있습니다");
+
         this.googleIdentity = Objects.requireNonNull(googleIdentity);
     }
 
     public void linkPassword(String loginId, String password, PasswordEncoder encoder) {
         requireActive();
         Assert.state(passwordCredential == null, "이미 아이디와 비밀번호가 있습니다");
+
         this.passwordCredential = PasswordCredential.create(loginId, password, encoder);
     }
 
@@ -75,6 +81,7 @@ public class Member extends AbstractEntity {
     /** 남은 포지션과 주문이 있는지는 회원 서비스가 먼저 확인한다. */
     public void withdraw(Instant now) {
         requireActive();
+
         this.status = MemberStatus.WITHDRAWN;
         this.withdrawnAt = Objects.requireNonNull(now);
     }

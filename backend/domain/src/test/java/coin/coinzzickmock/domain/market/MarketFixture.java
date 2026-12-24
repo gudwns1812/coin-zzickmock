@@ -1,7 +1,9 @@
 package coin.coinzzickmock.domain.market;
 
+import static coin.coinzzickmock.domain.market.CoinAmountFixture.price;
+import static coin.coinzzickmock.domain.market.CoinAmountFixture.quantity;
+
 import coin.coinzzickmock.domain.coin.CoinFixture;
-import java.math.BigDecimal;
 
 public final class MarketFixture {
     private MarketFixture() {
@@ -22,7 +24,7 @@ public final class MarketFixture {
 
     public static MarketRegisterInfo info(String priceStep, String quantityStep, String minQuantity, int maxLeverage,
             FundingSchedule fundingSchedule) {
-        return new MarketRegisterInfo(new BigDecimal(priceStep), new BigDecimal(quantityStep),
-                new BigDecimal(minQuantity), maxLeverage, fundingSchedule);
+        return new MarketRegisterInfo(price(priceStep), quantity(quantityStep),
+                quantity(minQuantity), maxLeverage, fundingSchedule);
     }
 }

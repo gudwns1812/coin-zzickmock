@@ -25,10 +25,12 @@ public class Market extends AbstractEntity {
 
     @NaturalId
     private String symbol;
-    private BigDecimal priceStep;
-    private BigDecimal quantityStep;
-    private BigDecimal minQuantity;
+
+    private CoinPrice priceStep;
+    private CoinQuantity quantityStep;
+    private CoinQuantity minQuantity;
     private int maxLeverage;
+
     private FundingSchedule fundingSchedule;
     private MarketStatus status;
 
@@ -42,23 +44,29 @@ public class Market extends AbstractEntity {
         market.maxLeverage = info.maxLeverage();
         market.fundingSchedule = info.fundingSchedule();
         market.status = MarketStatus.ACTIVE;
+
         return market;
     }
 
-    public void validatePrice(BigDecimal price) {
-        Assert.isTrue(price.signum() > 0, "가격은 0보다 커야 합니다");
-        Assert.isTrue(isMultipleOf(price, priceStep), "가격이 시장의 가격 단위에 맞지 않습니다");
+    public void validatePrice(CoinPrice price) {
+        Assert.isTrue(isMultipleOf(price.value().amount(), priceStep.value().amount()), "가격이 시장의 가격 단위에 맞지 않습니다");
     }
 
-    public void validateQuantity(BigDecimal quantity) {
+    public void validateQuantity(CoinQuantity quantity) {
         Assert.isTrue(quantity.compareTo(minQuantity) >= 0, "수량이 최소 주문 수량보다 적습니다");
-        Assert.isTrue(isMultipleOf(quantity, quantityStep), "수량이 시장의 수량 단위에 맞지 않습니다");
+        Assert.isTrue(isMultipleOfQuantityStep(quantity), "수량이 시장의 수량 단위에 맞지 않습니다");
     }
 
-    /** 단위에 맞게 자르기만 한다. 결과가 최소 주문 수량보다 적을 수 있다. */
-    public BigDecimal roundDownQuantity(BigDecimal quantity) {
+    public boolean isMultipleOfQuantityStep(CoinQuantity quantity) {
+        return isMultipleOf(quantity.value(), quantityStep.value());
+    }
+
+    /** 계산해서 나온 수량을 단위에 맞게 자르기만 한다. 결과가 최소 주문 수량보다 적을 수 있다. */
+    public CoinQuantity roundDownQuantity(BigDecimal quantity) {
         Assert.isTrue(quantity.signum() >= 0, "수량은 0 이상이어야 합니다");
-        return quantity.divide(quantityStep, 0, RoundingMode.DOWN).multiply(quantityStep);
+
+        BigDecimal step = quantityStep.value();
+        return new CoinQuantity(quantity.divide(step, 0, RoundingMode.DOWN).multiply(step));
     }
 
     public void validateLeverage(int leverage) {
@@ -67,11 +75,13 @@ public class Market extends AbstractEntity {
 
     public void suspend() {
         Assert.state(isActive(), "이미 거래가 중지된 시장입니다");
+
         this.status = MarketStatus.SUSPENDED;
     }
 
     public void resume() {
         Assert.state(!isActive(), "이미 거래 중인 시장입니다");
+
         this.status = MarketStatus.ACTIVE;
     }
 

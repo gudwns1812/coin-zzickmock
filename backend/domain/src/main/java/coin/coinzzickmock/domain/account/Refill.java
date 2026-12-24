@@ -24,6 +24,7 @@ public class Refill extends AbstractEntity {
         Refill refill = new Refill();
         refill.week = mondayOf(now);
         refill.remainingCount = WEEKLY_COUNT;
+
         return refill;
     }
 
@@ -34,9 +35,11 @@ public class Refill extends AbstractEntity {
     void use(Instant now) {
         int remaining = remainingCount(now);
         Assert.state(remaining > 0, "이번 주 리필을 이미 사용했습니다");
+
         if (mondayOf(now).isAfter(week)) {
             this.week = mondayOf(now);
         }
+
         this.remainingCount = remaining - 1;
     }
 

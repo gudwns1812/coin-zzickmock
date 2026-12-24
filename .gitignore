@@ -70,6 +70,7 @@ backend/agent/
 
 scripts/*
 !scripts/k6/
+!scripts/mutation/
 !scripts/k6-reports/k6-candle-latency-report.html
 scripts/k6/reports/**
 k6-summary.html
@@ -89,3 +90,6 @@ k6-summary.md
 .codex/skills/.system/**
 !.codex/prompts/
 !.codex/prompts/**
+
+# Mutation test evidence
+.mutation-evidence/

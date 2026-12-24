@@ -23,7 +23,7 @@ class LiquidationPolicyPropertyTest {
     private final LiquidationPolicy liquidationPolicy = new LiquidationPolicy();
 
     @Property
-    void crossAccountCrossesIntoLiquidationExactlyAtEstimatedPrice(
+    void 교차_계좌는_계산한_청산가를_지날_때_청산_대상이_된다(
             @ForAll("targetCrossPositions") List<PositionSnapshot> targets,
             @ForAll("otherCrossPositions") List<PositionSnapshot> others,
             @ForAll("isolatedPositions") List<PositionSnapshot> isolated,
@@ -54,7 +54,7 @@ class LiquidationPolicyPropertyTest {
     }
 
     @Property
-    void ranksCrossPositionsByRiskRatioThenLossThenStableKey(
+    void 교차_포지션은_위험도와_손실과_고정_키_순서로_정렬된다(
             @ForAll("tieProneCrossPositions") List<PositionSnapshot> positions
     ) {
         List<String> expected = positions.stream()
@@ -70,7 +70,7 @@ class LiquidationPolicyPropertyTest {
     }
 
     @Property
-    void isolatedPositionIsBreachedExactlyBeyondItsLiquidationPrice(
+    void 격리_포지션은_청산가를_넘어설_때만_청산_대상이_된다(
             @ForAll("isolatedPositionsWithLiquidationPrice") PositionSnapshot position,
             @ForAll @IntRange(min = 1, max = 500) int distanceBps
     ) {

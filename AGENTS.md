@@ -75,6 +75,7 @@ coin-zzickmock/
 
 ```text
 backend/
+  domain/     hexagonal 전환용 새 도메인 모델. 아직 다른 모듈과 연결하지 않는다
   core/       business core: common contracts, provider contracts, feature domain/application
   app/        executable Spring Boot app: boot, web/job adapters, assembly and configuration
   stream/     realtime/SSE leaf adapter
@@ -179,7 +180,7 @@ backend/
 
 ## 구현 규칙
 
-- **최우선 순위**: 루트에 지정된 [RULES.md](file:///Users/hj.park/projects/coin-zzickmock/RULES.md)의 모든 아키텍처 및 구현 표준(트랜잭션 지연, Next-Key Lock 방지 등)을 절대적으로 준수한다.
+- **최우선 순위**: 루트에 지정된 [RULES.md](file:///Users/hj.park/projects/coin-zzickmock/RULES.md)의 모든 아키텍처 및 구현 표준(트랜잭션 최단 수명, 시세 역할 분리 등)을 절대적으로 준수한다.
 - 요청이 명확하고 되돌릴 수 있으면 직접 작업한다.
 - diff는 작고 요청 범위에 맞게 유지한다.
 - 사용자가 명시적으로 요청하지 않는 한 새 dependency를 추가하지 않는다. 기존 스택으로 해결하기 어려운 경우에만 이유를 설명하고 추가한다.
@@ -231,7 +232,7 @@ cd backend
 
 - 프론트 UI 변경: frontend dev server를 띄우고 브라우저에서 변경된 흐름을 확인한다.
 - 새 기능이나 사용자 흐름 변경: `ui-fuzzer`로 퍼징 증거를 만들고 `ui-fuzz-verifier`로 판정한다. 실행기는 `scripts/ui-fuzz/README.md`를 재사용한다.
-- 백엔드 테스트 추가/수정: `harden-backend-tests` 스킬로 PIT 변이 테스트와 속성 기반 테스트 보강을 하고 `backend-test-verifier`로 판정한다. 실행기는 `scripts/mutation/README.md`를 재사용한다.
+- 백엔드 테스트 추가/수정: 쓰기 전에 `write-backend-tests` 스킬을 읽는다(테스트 이름은 한글). 그다음 `harden-backend-tests` 스킬로 PIT 변이 테스트와 속성 기반 테스트 보강을 하고 `backend-test-verifier`로 판정한다. 실행기는 `scripts/mutation/README.md`를 재사용한다.
 - 백엔드 API/SSE 변경: targeted test를 먼저 실행하고, 이후 `./gradlew check`를 실행한다. 사용자에게 보이는 동작이면 endpoint smoke test도 수행한다.
 - DB 변경: migration, schema 문서 갱신, 영향받는 repository/application test를 확인한다.
 

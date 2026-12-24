@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 도메인 객체를 DB에 저장하는 방법. 도메인 코드에는 엔티티와 관계의 종류만 남기고 나머지는 여기에 둔다. -->
+<entity-mappings xmlns="https://jakarta.ee/xml/ns/persistence/orm"
+                 xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                 xsi:schemaLocation="https://jakarta.ee/xml/ns/persistence/orm https://jakarta.ee/xml/ns/persistence/orm/orm_3_2.xsd"
+                 version="3.2">
+    <access>FIELD</access>
+
+    <mapped-superclass class="coin.coinzzickmock.domain.shared.AbstractEntity">
+        <attributes>
+            <id name="id">
+                <generated-value strategy="IDENTITY"/>
+            </id>
+        </attributes>
+    </mapped-superclass>
+
+    <entity class="coin.coinzzickmock.domain.coin.Coin">
+        <table name="coins"/>
+        <attributes>
+            <basic name="symbol">
+                <column name="symbol" nullable="false" length="30"/>
+            </basic>
+            <basic name="name">
+                <column name="name" nullable="false" length="100"/>
+            </basic>
+            <basic name="englishName">
+                <column name="english_name" nullable="false" length="100"/>
+            </basic>
+            <basic name="description">
+                <column name="description" nullable="false" column-definition="text"/>
+            </basic>
+            <basic name="logoUrl">
+                <column name="logo_url" nullable="false" length="500"/>
+            </basic>
+        </attributes>
+    </entity>
+
+    <entity class="coin.coinzzickmock.domain.market.Market">
+        <table name="markets"/>
+        <attributes>
+            <basic name="symbol">
+                <column name="symbol" nullable="false" length="30"/>
+            </basic>
+            <basic name="priceStep">
+                <column name="price_step" nullable="false" precision="20" scale="8"/>
+            </basic>
+            <basic name="quantityStep">
+                <column name="quantity_step" nullable="false" precision="20" scale="8"/>
+            </basic>
+            <basic name="minQuantity">
+                <column name="min_quantity" nullable="false" precision="20" scale="8"/>
+            </basic>
+            <basic name="maxLeverage">
+                <column name="max_leverage" nullable="false"/>
+            </basic>
+            <basic name="status">
+                <column name="status" nullable="false" length="20"/>
+                <enumerated>STRING</enumerated>
+            </basic>
+            <one-to-one name="coin" fetch="LAZY" optional="false">
+                <join-column name="coin_id" nullable="false" unique="true"/>
+            </one-to-one>
+        </attributes>
+    </entity>
+
+    <embeddable class="coin.coinzzickmock.domain.market.FundingSchedule">
+        <attributes>
+            <basic name="intervalHours">
+                <column name="funding_interval_hours" nullable="false"/>
+            </basic>
+            <basic name="firstHour">
+                <column name="funding_first_hour" nullable="false"/>
+            </basic>
+        </attributes>
+    </embeddable>
+</entity-mappings>

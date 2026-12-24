@@ -41,6 +41,7 @@ WORKDIR /workspace
 COPY gradlew settings.gradle.kts build.gradle.kts gradle.properties ./
 COPY gradle ./gradle
 COPY buildSrc ./buildSrc
+COPY domain ./domain
 COPY core ./core
 COPY app ./app
 COPY stream ./stream

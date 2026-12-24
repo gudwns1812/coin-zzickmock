@@ -19,6 +19,7 @@ Scoped `AGENTS.md`는 상위 규칙을 override하지 않는다.
 
 ```text
 backend/
+  domain/     hexagonal 전환용 새 도메인 모델. 아직 다른 모듈과 연결하지 않는다
   core/       business core: common contracts, provider contracts, feature domain/application
   app/        executable Spring Boot app: boot, web/job adapters, assembly and configuration
   push-app/   executable Spring Boot push server: Redis Stream consumer and SSE fan-out only
@@ -27,7 +28,7 @@ backend/
   external/   external leaf adapter: Bitget and provider connector implementations
 ```
 
-`core`, `app`, `push-app`, `storage`, `stream`, `external`은 Gradle module 이름이다.
+`domain`, `core`, `app`, `push-app`, `storage`, `stream`, `external`은 Gradle module 이름이다.
 `coin.coinzzickmock.core`, `coin.coinzzickmock.storage` 같은 Java top-level package를 만들지 않는다.
 
 ## Required Reads
@@ -52,6 +53,7 @@ backend/
 
 ## Module Routing
 
+- `domain/`: [domain/AGENTS.md](domain/AGENTS.md)
 - `core/`: [core/AGENTS.md](/Users/hj.park/projects/coin-zzickmock/backend/core/AGENTS.md)
 - `app/`: [app/AGENTS.md](/Users/hj.park/projects/coin-zzickmock/backend/app/AGENTS.md)
 - `push-app/`: [push-app/AGENTS.md](/Users/hj.park/projects/coin-zzickmock/backend/push-app/AGENTS.md)

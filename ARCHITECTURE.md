@@ -63,6 +63,7 @@ Gradle module 구조:
 
 ```text
 backend/
+  domain/     # hexagonal 전환용 새 도메인 모델. 아직 다른 모듈과 연결하지 않는다
   core/       # business core library: common contracts, providers contracts, feature domain/application
   app/        # 유일한 Spring Boot executable; boot, component scan, configuration, assembly
   stream/     # SSE/realtime leaf adapter module

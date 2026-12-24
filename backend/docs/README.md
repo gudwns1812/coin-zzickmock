@@ -21,6 +21,11 @@ Module-specific rules는 각 module의 `docs/` 아래에 둔다.
 - [architecture/testing-and-architecture-lint.md](/Users/hj.park/projects/coin-zzickmock/backend/docs/architecture/testing-and-architecture-lint.md)
   Backend test layering, `architectureLint` contract, and lint ratchet.
 
+- [architecture/hexagonal.md](architecture/hexagonal.md), [architecture/도메인모델.md](architecture/도메인모델.md)
+  새 헥사고날 구조의 규칙과 도메인 모델. `backend/domain`에 적용한다.
+- [architecture/market-data.md](architecture/market-data.md)
+  새 구조의 시세 수집, 놓친 체결 복구, 1분봉 저장 설계. 아직 구현 전이다.
+
 ### Code Quality
 
 - [code-quality/clean-code-responsibility.md](/Users/hj.park/projects/coin-zzickmock/backend/docs/code-quality/clean-code-responsibility.md)

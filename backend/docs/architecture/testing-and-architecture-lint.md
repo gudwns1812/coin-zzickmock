@@ -49,7 +49,7 @@
 - Gradle task: `./gradlew architectureLint`
 - 통합 검증: `./gradlew check`
 - 리포트 경로: `backend/build/reports/architecture-lint/violations.jsonl`
-- 스캔 범위: 모든 backend subproject의 `src/main/java`
+- 스캔 범위: `domain`을 뺀 모든 backend subproject의 `src/main/java`. `domain`은 [hexagonal.md](hexagonal.md)의 규칙을 따르며 자기 모듈의 `HexagonalArchitectureTest`가 검사한다
 - backend module set: `app`, `push-app`, `core`, `stream`, `storage`, `external`
 - business core module set: `core`
 - leaf adapter module set: `stream`, `storage`, `external`
@@ -73,6 +73,7 @@
 - auth/member/profile 경로의 member credential lookup은 `findActive*` 또는 의도가 드러나는 `IncludingWithdrawn`/`ForAudit` method만 허용
 - `application/service`가 다른 `application/service`를 직접 참조하는 구조 금지
 - `core`의 backend project dependency 금지(`MODULE_CORE_NO_PROJECT_DEPENDENCY`)
+- `domain` module에 대한 다른 module의 의존 금지. 연결할 준비가 될 때까지 유지(`MODULE_HEXAGONAL_NOT_WIRED_YET`)
 - leaf adapter modules의 backend project dependency는 `core`만 허용(`MODULE_LEAF_DEPENDS_ONLY_ON_CORE`)
 - executable module은 `app`과 `push-app`만 허용하고, `push-app` project dependency는 `core`와 `stream`만 허용(`MODULE_EXECUTABLE_RUNTIME_BOUNDARY`, `MODULE_PUSH_APP_DEPENDENCY_BOUNDARY`)
 - `app`의 leaf adapter concrete import는 configuration/assembly/config package에서만 허용(`APP_LEAF_IMPORTS_CONFIGURATION_ONLY`)

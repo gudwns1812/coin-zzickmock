@@ -9,6 +9,7 @@ pitest = "1.31.1"
 pitest-junit5-plugin = "1.2.3"
 # Do not upgrade to 1.10+: its usage clause excludes AI coding agents. See scripts/mutation/README.md.
 jqwik = "1.9.3"
+archunit = "1.5.1"
 
 [libraries]
 # Build plugins consumed by buildSrc
@@ -25,3 +26,6 @@ spring-retry = { module = "org.springframework.retry:spring-retry", version.ref 
 pitest-command-line = { module = "org.pitest:pitest-command-line", version.ref = "pitest" }
 pitest-junit5-plugin = { module = "org.pitest:pitest-junit5-plugin", version.ref = "pitest-junit5-plugin" }
 jqwik = { module = "net.jqwik:jqwik", version.ref = "jqwik" }
+
+# Architecture rules of the hexagonal modules
+archunit = { module = "com.tngtech.archunit:archunit", version.ref = "archunit" }

@@ -3,14 +3,36 @@ package coin.coinzzickmock.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import coin.coinzzickmock.domain.account.Account;
+import coin.coinzzickmock.domain.account.BalanceChange;
+import coin.coinzzickmock.domain.account.BalanceChangeType;
+import coin.coinzzickmock.domain.account.MarginMode;
+import coin.coinzzickmock.domain.account.OpenedAccount;
+import coin.coinzzickmock.domain.account.Refill;
+import coin.coinzzickmock.domain.account.TradingSetting;
 import coin.coinzzickmock.domain.coin.Coin;
 import coin.coinzzickmock.domain.coin.CoinFixture;
 import coin.coinzzickmock.domain.market.FundingSchedule;
 import coin.coinzzickmock.domain.market.Market;
 import coin.coinzzickmock.domain.market.MarketFixture;
 import coin.coinzzickmock.domain.market.MarketStatus;
+import coin.coinzzickmock.domain.member.GoogleIdentity;
+import coin.coinzzickmock.domain.member.Member;
+import coin.coinzzickmock.domain.member.MemberFixture;
+import coin.coinzzickmock.domain.member.MemberRegisterInfo;
+import coin.coinzzickmock.domain.member.PasswordCredential;
+import coin.coinzzickmock.domain.member.PasswordEncoder;
+import coin.coinzzickmock.domain.shared.Email;
+import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
+import java.math.BigDecimal;
 import java.sql.SQLIntegrityConstraintViolationException;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
 import org.hibernate.Hibernate;
 import org.hibernate.engine.FetchTiming;
 import org.hibernate.engine.spi.SessionFactoryImplementor;
@@ -21,16 +43,19 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 /** 도메인 객체가 곧 JPA 엔티티이므로, 저장하고 다시 읽어도 같은 값인지 확인한다. */
 @Tag("integration")
 class EntityMappingTest {
+    private static final Instant NOW = Instant.parse("2026-01-07T03:00:00Z");
     private EntityManagerFactory factory;
 
     @BeforeEach
     void createSchema() {
         factory = new HibernatePersistenceConfiguration("domain")
-                .managedClasses(Coin.class, Market.class)
+                .managedClasses(Coin.class, Market.class, Member.class, GoogleIdentity.class, PasswordCredential.class,
+                        Account.class, Refill.class, TradingSetting.class, BalanceChange.class)
                 .mappingFiles("META-INF/orm.xml")
                 .jdbcUrl("jdbc:h2:mem:domain;MODE=MySQL")
                 .schemaToolingAction(Action.CREATE_DROP)
@@ -116,6 +141,252 @@ class EntityMappingTest {
 
         assertThatThrownBy(() -> factory.runInTransaction(
                 em -> em.persist(Market.register(em.getReference(Coin.class, coin.getId()), MarketFixture.btcUsdtInfo()))))
+                .hasRootCauseInstanceOf(SQLIntegrityConstraintViolationException.class);
+    }
+
+    @Test
+    void 회원을_저장하고_다시_읽으면_로그인_방법까지_같다() {
+        Member member = MemberFixture.passwordMember();
+        member.linkGoogle(MemberFixture.google("google-1"));
+        member.withdraw(NOW);
+        factory.runInTransaction(em -> em.persist(member));
+
+        factory.runInTransaction(em -> {
+            Member loaded = em.find(Member.class, member.getId());
+
+            assertThat(loaded).isNotSameAs(member).isEqualTo(member);
+            assertThat(loaded.getName()).isEqualTo(member.getName());
+            assertThat(loaded.getNickname()).isEqualTo(member.getNickname());
+            assertThat(loaded.getEmail()).isEqualTo(member.getEmail());
+            assertThat(loaded.getPhoneNumber()).isEqualTo(member.getPhoneNumber());
+            assertThat(loaded.getWithdrawnAt()).isEqualTo(NOW);
+            assertThat(loaded.getGoogleIdentity().getSubject()).isEqualTo("google-1");
+            assertThat(loaded.getGoogleIdentity().getEmail()).isEqualTo(member.getGoogleIdentity().getEmail());
+            assertThat(loaded.getPasswordCredential().getLoginId()).isEqualTo("trader");
+            assertThat(loaded.getPasswordCredential().getPasswordHash())
+                    .isEqualTo(member.getPasswordCredential().getPasswordHash());
+            assertThat(em.createNativeQuery("select concat(role, ' ', status) from members", String.class)
+                    .getSingleResult()).isEqualTo("USER WITHDRAWN");
+        });
+    }
+
+    @Test
+    void 탈퇴한_회원의_아이디와_구글_계정도_다시_쓸_수_없다() {
+        Member withPassword = MemberFixture.passwordMember();
+        Member withGoogle = MemberFixture.googleMember();
+        withPassword.withdraw(NOW);
+        withGoogle.withdraw(NOW);
+        factory.runInTransaction(em -> {
+            em.persist(withPassword);
+            em.persist(withGoogle);
+        });
+
+        assertDuplicate(MemberFixture.passwordMember());
+        assertDuplicate(MemberFixture.googleMember());
+    }
+
+    @Test
+    void 계좌를_저장하고_다시_읽으면_돈과_리필과_거래_설정이_같다() {
+        Market market = persistMarket();
+        Account account = persistAccount();
+        factory.runInTransaction(em -> {
+            Account loaded = em.find(Account.class, account.getId());
+            loaded.applyOpen(new BigDecimal("10.00000001"), new BigDecimal("0.00000003"), 1L, NOW);
+            loaded.applyClose(new BigDecimal("-5"), new BigDecimal("10.00000001"), BigDecimal.ZERO, 1L, NOW);
+            loaded.refill(NOW);
+            loaded.applyOpen(new BigDecimal("10.00000001"), new BigDecimal("0.00000003"), 1L, NOW);
+            loaded.reserveForOrder(new BigDecimal("0.00000002"));
+            loaded.changeMarginMode(em.find(Market.class, market.getId()), MarginMode.ISOLATED);
+            loaded.changeLeverage(em.find(Market.class, market.getId()), 20);
+        });
+
+        factory.runInTransaction(em -> {
+            Account loaded = em.find(Account.class, account.getId());
+
+            assertThat(loaded.getMember()).isEqualTo(account.getMember());
+            assertThat(loaded.getBalance()).isEqualByComparingTo("99999.99999997");
+            assertThat(loaded.getPositionMargin()).isEqualByComparingTo("10.00000001");
+            assertThat(loaded.getOrderMargin()).isEqualByComparingTo("0.00000002");
+            assertThat(loaded.remainingRefillCount(NOW)).isZero();
+            assertThat(loaded.remainingRefillCount(NOW.plus(Duration.ofDays(7)))).isOne();
+            TradingSetting setting = loaded.tradingSettingOf(market);
+            assertThat(setting.getMarginMode()).isEqualTo(MarginMode.ISOLATED);
+            assertThat(setting.getLeverage()).isEqualTo(20);
+            assertThat(em.createNativeQuery("select margin_mode from trading_settings", String.class)
+                    .getSingleResult()).isEqualTo("ISOLATED");
+        });
+    }
+
+    @Test
+    void 한_회원은_계좌를_하나만_가진다() {
+        Account account = persistAccount();
+
+        assertDuplicate(em -> em.persist(Account.open(em.find(Member.class, account.getMember().getId()), NOW).account()));
+    }
+
+    @Test
+    void 잔고_내역을_저장하고_다시_읽으면_값이_같다() {
+        OpenedAccount opened = persistOpened();
+        Account account = opened.account();
+        BalanceChange change = account.applyOpen(BigDecimal.ONE, new BigDecimal("0.00000001"), 7L, NOW).getFirst();
+        factory.runInTransaction(em -> em.persist(change));
+
+        factory.runInTransaction(em -> {
+            BalanceChange loaded = em.find(BalanceChange.class, change.getId());
+
+            assertThat(loaded.getAccount()).isEqualTo(account);
+            assertThat(loaded.getAmount()).isEqualByComparingTo("-0.00000001");
+            assertThat(loaded.getBalanceAfter()).isEqualByComparingTo("99999.99999999");
+            assertThat(loaded.getOrderId()).isEqualTo(7L);
+            assertThat(loaded.getDate()).isEqualTo(change.getDate());
+            assertThat(loaded.getOccurredAt()).isEqualTo(NOW);
+            assertThat(em.find(BalanceChange.class, opened.signUp().getId()).getOrderId()).isNull();
+            assertThat(em.createNativeQuery("select type from balance_changes order by id", String.class)
+                    .getResultList()).isEqualTo(List.of("SIGN_UP", "FEE"));
+        });
+    }
+
+    @Test
+    void 한_번_쓴_잔고_내역은_값을_바꿔도_DB에서_바뀌지_않는다() {
+        BalanceChange signUp = persistOpened().signUp();
+        String sql = "select * from balance_changes";
+        Object[] before = factory.callInTransaction(em -> (Object[]) em.createNativeQuery(sql, Object[].class)
+                .getSingleResult());
+
+        factory.runInTransaction(em -> {
+            Account other = Account.open(MemberFixture.passwordMember("other"), NOW).account();
+            em.persist(other.getMember());
+            em.persist(other);
+            BalanceChange loaded = em.find(BalanceChange.class, signUp.getId());
+            Map.of("account", other, "type", BalanceChangeType.PNL, "amount", BigDecimal.ONE,
+                    "balanceAfter", BigDecimal.ONE, "orderId", 9L, "date", LocalDate.EPOCH, "occurredAt", Instant.EPOCH)
+                    .forEach((field, value) -> ReflectionTestUtils.setField(loaded, field, value));
+        });
+
+        factory.runInTransaction(em -> assertThat((Object[]) em.createNativeQuery(sql, Object[].class)
+                .getSingleResult()).containsExactly(before));
+    }
+
+    @Test
+    void 한_계좌에_같은_시장의_거래_설정을_두_개_저장할_수_없다() {
+        Market market = persistMarket();
+        Account account = persistAccount();
+        Account another = Account.open(MemberFixture.passwordMember("another"), NOW).account();
+        account.changeLeverage(market, 20);
+        another.changeLeverage(market, 30);
+
+        assertDuplicate(em -> {
+            List<Object> settings = tradingSettings(em.merge(account));
+            settings.addAll(tradingSettings(another));
+        });
+    }
+
+    @Test
+    void 아주_큰_금액도_그대로_저장한다() {
+        BigDecimal huge = new BigDecimal("99999999999999999999.99999999");
+        Account account = persistAccount();
+        List<String> columns = List.of("balance", "positionMargin", "orderMargin");
+        BalanceChange change = account.applyOpen(BigDecimal.ONE, BigDecimal.ONE, 1L, NOW).getFirst();
+        columns.forEach(field -> ReflectionTestUtils.setField(account, field, huge));
+        List.of("amount", "balanceAfter").forEach(field -> ReflectionTestUtils.setField(change, field, huge));
+        factory.runInTransaction(em -> {
+            em.merge(account);
+            em.persist(change);
+        });
+
+        factory.runInTransaction(em -> {
+            Account loaded = em.find(Account.class, account.getId());
+            BalanceChange loadedChange = em.find(BalanceChange.class, change.getId());
+
+            assertThat(List.of(loaded.getBalance(), loaded.getPositionMargin(), loaded.getOrderMargin(),
+                    loadedChange.getAmount(), loadedChange.getBalanceAfter())).containsOnly(huge);
+        });
+    }
+
+    @Test
+    void 길이가_가장_긴_회원_정보를_저장할_수_있다() {
+        MemberRegisterInfo info = new MemberRegisterInfo("가".repeat(100), "𠀀".repeat(30),
+                new Email("a".repeat(243) + "@example.com"), "0".repeat(30));
+        PasswordEncoder encoder = new PasswordEncoder() {
+            @Override
+            public String encode(String password) {
+                return "h".repeat(255);
+            }
+
+            @Override
+            public boolean matches(String password, String passwordHash) {
+                return false;
+            }
+        };
+        Member member = Member.registerWithPassword(info, "a".repeat(64), "password1", encoder);
+        member.linkGoogle(GoogleIdentity.of("s".repeat(255), info.email()));
+
+        factory.runInTransaction(em -> em.persist(member));
+
+        factory.runInTransaction(em ->
+                assertThat(em.find(Member.class, member.getId()).getNickname()).isEqualTo(info.nickname()));
+    }
+
+    /** orm.xml에서 nullable="false"를 빠뜨리면 여기에 나타난다. */
+    @Test
+    void 비워_둘_수_있는_열은_정해진_것뿐이다() {
+        factory.runInTransaction(em -> assertThat(strings(em, """
+                select lower(concat(table_name, '.', column_name)) from information_schema.columns
+                where table_schema = 'PUBLIC' and is_nullable = 'YES'"""))
+                .containsExactlyInAnyOrder("members.withdrawn_at", "members.google_identity_id",
+                        "members.password_credential_id", "balance_changes.order_id"));
+    }
+
+    @Test
+    void 잔고_내역은_계좌와_날짜로_찾는_인덱스가_있다() {
+        factory.runInTransaction(em -> assertThat(strings(em, """
+                select lower(column_name) from information_schema.index_columns
+                where table_name = 'BALANCE_CHANGES' and index_name in (
+                    select index_name from information_schema.index_columns where column_name = 'CHANGE_DATE')
+                order by ordinal_position"""))
+                .containsExactly("account_id", "change_date"));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<String> strings(EntityManager em, String sql) {
+        return em.createNativeQuery(sql, String.class).getResultList();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Object> tradingSettings(Account account) {
+        return (List<Object>) ReflectionTestUtils.getField(account, "tradingSettings");
+    }
+
+    private OpenedAccount persistOpened() {
+        OpenedAccount opened = Account.open(MemberFixture.passwordMember(), NOW);
+        factory.runInTransaction(em -> {
+            em.persist(opened.account().getMember());
+            em.persist(opened.account());
+            em.persist(opened.signUp());
+        });
+        return opened;
+    }
+
+    private Market persistMarket() {
+        Coin coin = CoinFixture.bitcoin();
+        Market market = Market.register(coin, MarketFixture.btcUsdtInfo());
+        factory.runInTransaction(em -> {
+            em.persist(coin);
+            em.persist(market);
+        });
+        return market;
+    }
+
+    private Account persistAccount() {
+        return persistOpened().account();
+    }
+
+    private void assertDuplicate(Object entity) {
+        assertDuplicate(em -> em.persist(entity));
+    }
+
+    private void assertDuplicate(Consumer<EntityManager> save) {
+        assertThatThrownBy(() -> factory.runInTransaction(save))
                 .hasRootCauseInstanceOf(SQLIntegrityConstraintViolationException.class);
     }
 }

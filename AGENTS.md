@@ -230,6 +230,7 @@ cd backend
 런타임 확인:
 
 - 프론트 UI 변경: frontend dev server를 띄우고 브라우저에서 변경된 흐름을 확인한다.
+- 새 기능이나 사용자 흐름 변경: `ui-fuzzer`로 퍼징 증거를 만들고 `ui-fuzz-verifier`로 판정한다. 실행기는 `scripts/ui-fuzz/README.md`를 재사용한다.
 - 백엔드 테스트 추가/수정: `harden-backend-tests` 스킬로 PIT 변이 테스트와 속성 기반 테스트 보강을 하고 `backend-test-verifier`로 판정한다. 실행기는 `scripts/mutation/README.md`를 재사용한다.
 - 백엔드 API/SSE 변경: targeted test를 먼저 실행하고, 이후 `./gradlew check`를 실행한다. 사용자에게 보이는 동작이면 endpoint smoke test도 수행한다.
 - DB 변경: migration, schema 문서 갱신, 영향받는 repository/application test를 확인한다.

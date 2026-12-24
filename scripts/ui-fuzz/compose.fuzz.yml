@@ -1,0 +1,10 @@
+# UI 퍼징 전용 오버라이드. scripts/ui-fuzz/stack.sh 를 통해서만 사용한다.
+# 별도 compose project로 실행되므로 개발용 DB/Redis volume과 섞이지 않는다.
+services:
+  backend:
+    environment:
+      # 퍼저가 Google 로그인 없이 일회용 계정을 만들 수 있게 한다. 로컬 퍼징 스택에서만 켠다.
+      LEGACY_PASSWORD_ENDPOINTS_ENABLED: "true"
+      AWS_PROFILE: ""
+    # 무작위 입력이 실제 AWS 자격증명에 닿지 않도록 ~/.aws mount를 제거한다.
+    volumes: !override []

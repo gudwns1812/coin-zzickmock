@@ -4,6 +4,7 @@ import static coin.coinzzickmock.domain.account.AccountFixture.WEDNESDAY;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import coin.coinzzickmock.domain.member.MemberFixture;
+import coin.coinzzickmock.domain.shared.Usdt;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Duration;
@@ -41,7 +42,7 @@ class AccountPropertyTest {
     private static Action.Independent<Ledger> action(String name, Step step) {
         return () -> Combinators.combine(percent(), Arbitraries.integers().between(0, 300))
                 .as((ratio, fee) -> Transformer.mutate(name + " " + ratio + "% " + fee, ledger ->
-                        step.run(ledger, ratio, new BigDecimal(fee).movePointLeft(2))));
+                        step.run(ledger, ratio, new Usdt(new BigDecimal(fee).movePointLeft(2)))));
     }
 
     private static Arbitrary<Integer> percent() {
@@ -49,7 +50,7 @@ class AccountPropertyTest {
     }
 
     private interface Step {
-        void run(Ledger ledger, int ratio, BigDecimal fee);
+        void run(Ledger ledger, int ratio, Usdt fee);
     }
 
     private static final class Ledger {
@@ -64,36 +65,36 @@ class AccountPropertyTest {
         }
 
         void reserve(int ratio) {
-            BigDecimal amount = part(account.availableBalance(), ratio);
-            if (amount.signum() > 0) {
+            Usdt amount = part(account.availableBalance(), ratio);
+            if (amount.isPositive()) {
                 account.reserveForOrder(amount);
             }
         }
 
         void release(int ratio) {
-            BigDecimal amount = part(account.getOrderMargin(), ratio);
-            if (amount.signum() > 0) {
+            Usdt amount = part(account.getOrderMargin(), ratio);
+            if (amount.isPositive()) {
                 account.releaseOrder(amount);
             }
         }
 
-        void open(int ratio, BigDecimal fee) {
-            BigDecimal margin = part(account.availableBalance().subtract(fee), ratio);
-            if (margin.signum() > 0) {
-                changes.addAll(account.applyOpen(margin, fee, 1L, now));
+        void open(int ratio, Usdt fee) {
+            Usdt margin = part(account.availableBalance().minus(fee), ratio);
+            if (margin.isPositive()) {
+                changes.addAll(account.applyOpen(MarginMode.CROSS, margin, fee, 1L, now));
             }
         }
 
         /** 증거금의 3배 손실부터 3배 이익까지 만들어 잔고보다 많이 잃는 경우도 나온다. */
-        void close(int ratio, BigDecimal fee) {
-            BigDecimal margin = part(account.getPositionMargin(), ratio);
-            if (margin.signum() > 0) {
-                BigDecimal pnl = part(margin.multiply(BigDecimal.valueOf(3)), (int) (fee.doubleValue() * 200 / 3) - 100);
-                changes.addAll(account.applyClose(pnl, margin, fee, 1L, now));
+        void close(int ratio, Usdt fee) {
+            Usdt margin = part(account.getPositionMargin(), ratio);
+            if (margin.isPositive()) {
+                Usdt pnl = part(margin, (int) (fee.amount().doubleValue() * 200) - 300);
+                changes.addAll(account.applyClose(MarginMode.CROSS, pnl, margin, fee, 1L, now));
             }
         }
 
-        void closeAllAndRefillNextWeek(BigDecimal fee) {
+        void closeAllAndRefillNextWeek(Usdt fee) {
             now = now.plus(Duration.ofDays(7));
             release(100);
             close(100, fee);
@@ -103,19 +104,20 @@ class AccountPropertyTest {
         }
 
         void assertConsistent() {
-            BigDecimal sum = BigDecimal.ZERO;
+            Usdt sum = Usdt.ZERO;
             for (BalanceChange change : changes) {
-                sum = sum.add(change.getAmount());
-                assertThat(change.getAmount()).isNotZero();
-                assertThat(change.getBalanceAfter()).isEqualByComparingTo(sum).isNotNegative();
+                sum = sum.plus(change.getAmount());
+                assertThat(change.getAmount()).isNotEqualTo(Usdt.ZERO);
+                assertThat(change.getBalanceAfter()).isEqualTo(sum).isGreaterThanOrEqualTo(Usdt.ZERO);
             }
-            assertThat(account.getBalance()).isEqualByComparingTo(sum);
-            assertThat(account.getPositionMargin()).isNotNegative();
-            assertThat(account.getOrderMargin()).isNotNegative();
+            assertThat(account.getBalance()).isEqualTo(sum);
+            assertThat(account.getPositionMargin()).isGreaterThanOrEqualTo(Usdt.ZERO);
+            assertThat(account.getOrderMargin()).isGreaterThanOrEqualTo(Usdt.ZERO);
         }
 
-        private static BigDecimal part(BigDecimal amount, int ratio) {
-            return amount.multiply(BigDecimal.valueOf(ratio)).movePointLeft(2).setScale(8, RoundingMode.DOWN);
+        private static Usdt part(Usdt amount, int ratio) {
+            return new Usdt(amount.amount().multiply(BigDecimal.valueOf(ratio)).movePointLeft(2)
+                    .setScale(8, RoundingMode.DOWN));
         }
     }
 }

@@ -18,6 +18,7 @@ public class Coin extends AbstractEntity {
 
     @NaturalId
     private String symbol;
+
     private String name;
     private String englishName;
     private String description;
@@ -29,6 +30,7 @@ public class Coin extends AbstractEntity {
         Coin coin = new Coin();
         coin.symbol = symbol;
         coin.updateInfo(info);
+
         return coin;
     }
 

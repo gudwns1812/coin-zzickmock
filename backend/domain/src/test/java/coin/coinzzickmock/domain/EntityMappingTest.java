@@ -1,5 +1,8 @@
 package coin.coinzzickmock.domain;
 
+import static coin.coinzzickmock.domain.market.CoinAmountFixture.price;
+import static coin.coinzzickmock.domain.market.CoinAmountFixture.quantity;
+import static coin.coinzzickmock.domain.shared.AmountFixture.usdt;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -12,6 +15,7 @@ import coin.coinzzickmock.domain.account.Refill;
 import coin.coinzzickmock.domain.account.TradingSetting;
 import coin.coinzzickmock.domain.coin.Coin;
 import coin.coinzzickmock.domain.coin.CoinFixture;
+import coin.coinzzickmock.domain.market.CoinQuantity;
 import coin.coinzzickmock.domain.market.FundingSchedule;
 import coin.coinzzickmock.domain.market.Market;
 import coin.coinzzickmock.domain.market.MarketFixture;
@@ -22,7 +26,13 @@ import coin.coinzzickmock.domain.member.MemberFixture;
 import coin.coinzzickmock.domain.member.MemberRegisterInfo;
 import coin.coinzzickmock.domain.member.PasswordCredential;
 import coin.coinzzickmock.domain.member.PasswordEncoder;
+import coin.coinzzickmock.domain.position.CloseReason;
+import coin.coinzzickmock.domain.position.CloseResult;
+import coin.coinzzickmock.domain.position.Position;
+import coin.coinzzickmock.domain.position.PositionHistory;
+import coin.coinzzickmock.domain.position.PositionSide;
 import coin.coinzzickmock.domain.shared.Email;
+import coin.coinzzickmock.domain.shared.Usdt;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import java.math.BigDecimal;
@@ -55,7 +65,8 @@ class EntityMappingTest {
     void createSchema() {
         factory = new HibernatePersistenceConfiguration("domain")
                 .managedClasses(Coin.class, Market.class, Member.class, GoogleIdentity.class, PasswordCredential.class,
-                        Account.class, Refill.class, TradingSetting.class, BalanceChange.class)
+                        Account.class, Refill.class, TradingSetting.class, BalanceChange.class,
+                        Position.class, PositionHistory.class)
                 .mappingFiles("META-INF/orm.xml")
                 .jdbcUrl("jdbc:h2:mem:domain;MODE=MySQL")
                 .schemaToolingAction(Action.CREATE_DROP)
@@ -83,9 +94,9 @@ class EntityMappingTest {
 
             assertThat(loaded).isNotSameAs(market).isEqualTo(market);
             assertThat(loaded.getSymbol()).isEqualTo("BTCUSDT");
-            assertThat(loaded.getPriceStep()).isEqualByComparingTo("0.00000001");
-            assertThat(loaded.getQuantityStep()).isEqualByComparingTo("0.00000005");
-            assertThat(loaded.getMinQuantity()).isEqualByComparingTo("0.00000010");
+            assertThat(loaded.getPriceStep()).isEqualTo(price("0.00000001"));
+            assertThat(loaded.getQuantityStep()).isEqualTo(quantity("0.00000005"));
+            assertThat(loaded.getMinQuantity()).isEqualTo(quantity("0.00000010"));
             assertThat(loaded.getMaxLeverage()).isEqualTo(50);
             assertThat(loaded.getFundingSchedule()).isEqualTo(FundingSchedule.everyEightHours());
             assertThat(loaded.getStatus()).isEqualTo(MarketStatus.SUSPENDED);
@@ -191,11 +202,11 @@ class EntityMappingTest {
         Account account = persistAccount();
         factory.runInTransaction(em -> {
             Account loaded = em.find(Account.class, account.getId());
-            loaded.applyOpen(new BigDecimal("10.00000001"), new BigDecimal("0.00000003"), 1L, NOW);
-            loaded.applyClose(new BigDecimal("-5"), new BigDecimal("10.00000001"), BigDecimal.ZERO, 1L, NOW);
+            loaded.applyOpen(MarginMode.CROSS, usdt("10.00000001"), usdt("0.00000003"), 1L, NOW);
+            loaded.applyClose(MarginMode.CROSS, usdt("-5"), usdt("10.00000001"), Usdt.ZERO, 1L, NOW);
             loaded.refill(NOW);
-            loaded.applyOpen(new BigDecimal("10.00000001"), new BigDecimal("0.00000003"), 1L, NOW);
-            loaded.reserveForOrder(new BigDecimal("0.00000002"));
+            loaded.applyOpen(MarginMode.CROSS, usdt("10.00000001"), usdt("0.00000003"), 1L, NOW);
+            loaded.reserveForOrder(usdt("0.00000002"));
             loaded.changeMarginMode(em.find(Market.class, market.getId()), MarginMode.ISOLATED);
             loaded.changeLeverage(em.find(Market.class, market.getId()), 20);
         });
@@ -204,9 +215,9 @@ class EntityMappingTest {
             Account loaded = em.find(Account.class, account.getId());
 
             assertThat(loaded.getMember()).isEqualTo(account.getMember());
-            assertThat(loaded.getBalance()).isEqualByComparingTo("99999.99999997");
-            assertThat(loaded.getPositionMargin()).isEqualByComparingTo("10.00000001");
-            assertThat(loaded.getOrderMargin()).isEqualByComparingTo("0.00000002");
+            assertThat(loaded.getBalance()).isEqualTo(usdt("99999.99999997"));
+            assertThat(loaded.getPositionMargin()).isEqualTo(usdt("10.00000001"));
+            assertThat(loaded.getOrderMargin()).isEqualTo(usdt("0.00000002"));
             assertThat(loaded.remainingRefillCount(NOW)).isZero();
             assertThat(loaded.remainingRefillCount(NOW.plus(Duration.ofDays(7)))).isOne();
             TradingSetting setting = loaded.tradingSettingOf(market);
@@ -214,6 +225,59 @@ class EntityMappingTest {
             assertThat(setting.getLeverage()).isEqualTo(20);
             assertThat(em.createNativeQuery("select margin_mode from trading_settings", String.class)
                     .getSingleResult()).isEqualTo("ISOLATED");
+        });
+    }
+
+    @Test
+    void 열린_포지션을_저장하고_다시_읽으면_값이_같고_종료_결과는_없다() {
+        Position position = persistPosition();
+
+        factory.runInTransaction(em -> {
+            Position loaded = em.find(Position.class, position.getId());
+
+            assertThat(loaded.getAccount()).isEqualTo(position.getAccount());
+            assertThat(loaded.getMarket()).isEqualTo(position.getMarket());
+            assertThat(loaded.getQuantity()).isEqualTo(quantity("0.0003"));
+            assertThat(loaded.getEntryPrice()).isEqualTo(price("100.00000001"));
+            assertThat(loaded.getLeverage()).isEqualTo(10);
+            assertThat(loaded.getHistory().getOpenFee()).isEqualTo(usdt("0.00000003"));
+            assertThat(loaded.getHistory().getFundingCost()).isEqualTo(Usdt.ZERO);
+            assertThat(loaded.getHistory().getOpenedAt()).isEqualTo(NOW);
+            assertThat(loaded.getHistory().getCloseResult()).isNull();
+            assertThat(em.createNativeQuery("select concat(side, ' ', margin_mode, ' ', status) from positions",
+                    String.class).getSingleResult()).isEqualTo("SHORT CROSS OPEN");
+        });
+    }
+
+    @Test
+    void 포지션을_나눠_닫아_저장하면_기록까지_함께_저장된다() {
+        Position position = persistPosition();
+        factory.runInTransaction(em -> em.find(Position.class, position.getId()).reduce(quantity("0.0001"),
+                price("99.99999999"), usdt("0.00000001"), CloseReason.TAKE_PROFIT, NOW));
+        PositionHistory history = factory.callInTransaction(em -> {
+            Position loaded = em.find(Position.class, position.getId());
+            loaded.reduce(quantity("0.0002"), price("90"), usdt("0.00000001"),
+                    CloseReason.STOP_LOSS, NOW.plusSeconds(1));
+            return loaded.getHistory();
+        });
+
+        factory.runInTransaction(em -> {
+            Position loaded = em.find(Position.class, position.getId());
+
+            assertThat(loaded.isOpen()).isFalse();
+            assertThat(loaded.getQuantity()).isEqualTo(CoinQuantity.ZERO);
+            assertThat(loaded.getClosedQuantity()).isEqualTo(quantity("0.0003"));
+            assertThat(loaded.getHistory().getClosedValue()).isEqualTo(usdt("0.028"));
+            assertThat(loaded.getRealizedPnl()).isEqualTo(usdt("0.002"));
+            assertThat(loaded.getHistory().getCloseFee()).isEqualTo(usdt("0.00000002"));
+            assertThat(loaded.getHistory()).isEqualTo(history);
+            assertThat(loaded.getHistory().getCloseResult().closedAt()).isEqualTo(NOW.plusSeconds(1));
+            assertThat(loaded.getHistory().getCloseResult().averageExitPrice()).isEqualTo(price("93.33333333"));
+            assertThat(loaded.getHistory().getCloseResult().netPnl()).isEqualTo(usdt("0.00199995"));
+            // 0.00199995 / 증거금 0.003
+            assertThat(loaded.getHistory().getCloseResult().roi()).isEqualByComparingTo("0.66665");
+            assertThat(em.createNativeQuery("select close_reason from position_histories", String.class)
+                    .getSingleResult()).isEqualTo("STOP_LOSS");
         });
     }
 
@@ -228,15 +292,15 @@ class EntityMappingTest {
     void 잔고_내역을_저장하고_다시_읽으면_값이_같다() {
         OpenedAccount opened = persistOpened();
         Account account = opened.account();
-        BalanceChange change = account.applyOpen(BigDecimal.ONE, new BigDecimal("0.00000001"), 7L, NOW).getFirst();
+        BalanceChange change = account.applyOpen(MarginMode.CROSS, usdt("1"), usdt("0.00000001"), 7L, NOW).getFirst();
         factory.runInTransaction(em -> em.persist(change));
 
         factory.runInTransaction(em -> {
             BalanceChange loaded = em.find(BalanceChange.class, change.getId());
 
             assertThat(loaded.getAccount()).isEqualTo(account);
-            assertThat(loaded.getAmount()).isEqualByComparingTo("-0.00000001");
-            assertThat(loaded.getBalanceAfter()).isEqualByComparingTo("99999.99999999");
+            assertThat(loaded.getAmount()).isEqualTo(usdt("-0.00000001"));
+            assertThat(loaded.getBalanceAfter()).isEqualTo(usdt("99999.99999999"));
             assertThat(loaded.getOrderId()).isEqualTo(7L);
             assertThat(loaded.getDate()).isEqualTo(change.getDate());
             assertThat(loaded.getOccurredAt()).isEqualTo(NOW);
@@ -258,8 +322,8 @@ class EntityMappingTest {
             em.persist(other.getMember());
             em.persist(other);
             BalanceChange loaded = em.find(BalanceChange.class, signUp.getId());
-            Map.of("account", other, "type", BalanceChangeType.PNL, "amount", BigDecimal.ONE,
-                    "balanceAfter", BigDecimal.ONE, "orderId", 9L, "date", LocalDate.EPOCH, "occurredAt", Instant.EPOCH)
+            Map.of("account", other, "type", BalanceChangeType.PNL, "amount", usdt("1"),
+                    "balanceAfter", usdt("1"), "orderId", 9L, "date", LocalDate.EPOCH, "occurredAt", Instant.EPOCH)
                     .forEach((field, value) -> ReflectionTestUtils.setField(loaded, field, value));
         });
 
@@ -283,10 +347,10 @@ class EntityMappingTest {
 
     @Test
     void 아주_큰_금액도_그대로_저장한다() {
-        BigDecimal huge = new BigDecimal("99999999999999999999.99999999");
+        Usdt huge = usdt("99999999999999999999.99999999");
         Account account = persistAccount();
-        List<String> columns = List.of("balance", "positionMargin", "orderMargin");
-        BalanceChange change = account.applyOpen(BigDecimal.ONE, BigDecimal.ONE, 1L, NOW).getFirst();
+        List<String> columns = List.of("balance", "positionMargin", "isolatedMargin", "orderMargin");
+        BalanceChange change = account.applyOpen(MarginMode.CROSS, usdt("1"), usdt("1"), 1L, NOW).getFirst();
         columns.forEach(field -> ReflectionTestUtils.setField(account, field, huge));
         List.of("amount", "balanceAfter").forEach(field -> ReflectionTestUtils.setField(change, field, huge));
         factory.runInTransaction(em -> {
@@ -298,8 +362,38 @@ class EntityMappingTest {
             Account loaded = em.find(Account.class, account.getId());
             BalanceChange loadedChange = em.find(BalanceChange.class, change.getId());
 
-            assertThat(List.of(loaded.getBalance(), loaded.getPositionMargin(), loaded.getOrderMargin(),
+            assertThat(List.of(loaded.getBalance(), loaded.getPositionMargin(), loaded.getIsolatedMargin(),
+                    loaded.getOrderMargin(),
                     loadedChange.getAmount(), loadedChange.getBalanceAfter())).containsOnly(huge);
+        });
+    }
+
+    @Test
+    void 포지션의_아주_큰_숫자도_소수_끝자리까지_그대로_저장한다() {
+        String huge = "99999999999999999999.99999999";
+        Map<String, Object> columns = Map.of("quantity", quantity(huge), "entryPrice", price(huge),
+                "closedQuantity", quantity(huge), "realizedPnl", usdt(huge));
+        Map<String, Object> historyColumns = Map.of("openFee", usdt(huge), "closeFee", usdt(huge),
+                "fundingCost", usdt(huge), "closedValue", usdt(huge),
+                "closeResult", new CloseResult(
+                        NOW, price(huge), usdt(huge), new BigDecimal(huge), CloseReason.LIQUIDATION));
+        Position position = persistPosition();
+        factory.runInTransaction(em -> {
+            Position loaded = em.find(Position.class, position.getId());
+            loaded.reduce(loaded.getQuantity(), price("1"), Usdt.ZERO, CloseReason.MANUAL, NOW);
+            columns.forEach((field, value) -> ReflectionTestUtils.setField(loaded, field, value));
+            Object history = Hibernate.unproxy(loaded.getHistory());
+            historyColumns.forEach((field, value) -> ReflectionTestUtils.setField(history, field, value));
+        });
+
+        factory.runInTransaction(em -> {
+            Position loaded = em.find(Position.class, position.getId());
+            PositionHistory history = (PositionHistory) Hibernate.unproxy(loaded.getHistory());
+
+            assertThat(columns).allSatisfy((field, value) ->
+                    assertThat(ReflectionTestUtils.getField(loaded, field)).as(field).isEqualTo(value));
+            assertThat(historyColumns).allSatisfy((field, value) ->
+                    assertThat(ReflectionTestUtils.getField(history, field)).as(field).isEqualTo(value));
         });
     }
 
@@ -334,7 +428,9 @@ class EntityMappingTest {
                 select lower(concat(table_name, '.', column_name)) from information_schema.columns
                 where table_schema = 'PUBLIC' and is_nullable = 'YES'"""))
                 .containsExactlyInAnyOrder("members.withdrawn_at", "members.google_identity_id",
-                        "members.password_credential_id", "balance_changes.order_id"));
+                        "members.password_credential_id", "balance_changes.order_id",
+                        "position_histories.closed_at", "position_histories.average_exit_price",
+                        "position_histories.net_pnl", "position_histories.roi", "position_histories.close_reason"));
     }
 
     @Test
@@ -375,6 +471,13 @@ class EntityMappingTest {
             em.persist(market);
         });
         return market;
+    }
+
+    private Position persistPosition() {
+        Position position = Position.open(persistAccount(), persistMarket(), PositionSide.SHORT,
+                quantity("0.0003"), price("100.00000001"), usdt("0.00000003"), NOW);
+        factory.runInTransaction(em -> em.persist(position));
+        return position;
     }
 
     private Account persistAccount() {

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 import coin.coinzzickmock.domain.coin.CoinFixture;
+import coin.coinzzickmock.domain.shared.Usdt;
 import java.math.BigDecimal;
 import net.jqwik.api.ForAll;
 import net.jqwik.api.Property;
@@ -23,9 +24,9 @@ class MarketPropertyTest {
         Market market = marketWithStep(step);
         BigDecimal onStep = step.multiply(BigDecimal.valueOf(units));
 
-        BigDecimal rounded = market.roundDownQuantity(onStep.add(step.multiply(remainder)));
+        CoinQuantity rounded = market.roundDownQuantity(onStep.add(step.multiply(remainder)));
 
-        assertThat(rounded).isEqualByComparingTo(onStep);
+        assertThat(rounded).isEqualTo(new CoinQuantity(onStep));
         assertThatCode(() -> market.validateQuantity(rounded)).doesNotThrowAnyException();
     }
 
@@ -39,10 +40,10 @@ class MarketPropertyTest {
         BigDecimal onStep = step.multiply(BigDecimal.valueOf(units));
         BigDecimal offStep = onStep.add(step.multiply(remainder));
 
-        assertThatCode(() -> market.validatePrice(onStep)).doesNotThrowAnyException();
-        assertThatCode(() -> market.validateQuantity(onStep)).doesNotThrowAnyException();
-        assertThatIllegalArgumentException().isThrownBy(() -> market.validatePrice(offStep));
-        assertThatIllegalArgumentException().isThrownBy(() -> market.validateQuantity(offStep));
+        assertThatCode(() -> market.validatePrice(new CoinPrice(new Usdt(onStep)))).doesNotThrowAnyException();
+        assertThatCode(() -> market.validateQuantity(new CoinQuantity(onStep))).doesNotThrowAnyException();
+        assertThatIllegalArgumentException().isThrownBy(() -> market.validatePrice(new CoinPrice(new Usdt(offStep))));
+        assertThatIllegalArgumentException().isThrownBy(() -> market.validateQuantity(new CoinQuantity(offStep)));
     }
 
     private static Market marketWithStep(BigDecimal step) {

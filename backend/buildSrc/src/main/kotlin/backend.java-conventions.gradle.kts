@@ -4,6 +4,7 @@ import org.springframework.boot.gradle.plugin.SpringBootPlugin
 plugins {
     java
     id("io.spring.dependency-management")
+    id("backend.mutation-test")
 }
 
 val libs = extensions.getByType<VersionCatalogsExtension>().named("libs")
@@ -24,6 +25,12 @@ java {
     }
 }
 
+// Shared by every module: fixes the seed of property-based tests and configures jqwik.
+sourceSets.test {
+    java.srcDir(rootProject.file("gradle/property-test/java"))
+    resources.srcDir(rootProject.file("gradle/property-test/resources"))
+}
+
 configurations {
     compileOnly {
         extendsFrom(annotationProcessor.get())
@@ -38,12 +45,16 @@ dependencies {
     annotationProcessor("org.projectlombok:lombok")
 
     testImplementation("org.springframework.boot:spring-boot-starter-test")
+    testImplementation(libs.findLibrary("jqwik").get())
     testCompileOnly("org.projectlombok:lombok")
     testAnnotationProcessor("org.projectlombok:lombok")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
 tasks.withType<Test>().configureEach {
+    // jqwik picks a random seed by default. CI must be repeatable, so exploring other inputs is explicit.
+    systemProperty("property.seed", providers.gradleProperty("property.seed").getOrElse("20260101"))
+    providers.gradleProperty("property.examples").orNull?.let { systemProperty("jqwik.tries.default", it) }
     System.getProperty("coin.redis.integration")?.let { systemProperty("coin.redis.integration", it) }
 }
 

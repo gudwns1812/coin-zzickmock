@@ -1,7 +1,9 @@
 {
   "name": "coin-zzickmock",
   "private": true,
-  "workspaces": ["frontend"],
+  "workspaces": [
+    "frontend"
+  ],
   "scripts": {
     "dev": "npm run dev --workspace frontend",
     "build": "npm run build --workspace frontend",
@@ -11,6 +13,15 @@
     "k6:candle:html": "node scripts/k6/run-k6-candle-latency-html.mjs",
     "k6:report": "node scripts/k6/generate-k6-report.mjs",
     "k6:clean": "node scripts/truncate_test_data.js",
+    "fuzz:ui": "playwright test -c scripts/ui-fuzz/playwright.config.mjs",
+    "fuzz:selftest": "FUZZ_SELFTEST=1 playwright test -c scripts/ui-fuzz/playwright.config.mjs",
+    "fuzz:stack": "bash scripts/ui-fuzz/stack.sh",
+    "mutation": "node scripts/mutation/run.mjs",
+    "mutation:selftest": "node --test scripts/mutation/selftest.mjs",
     "db:clean-test": "node scripts/truncate_test_data.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "fast-check": "^5.0.1"
   }
 }

@@ -33,6 +33,15 @@
   - `./gradlew check`와 `integrationTest`는 Docker가 떠 있어야 한다. Docker가 없으면 건너뛰지 않고 실패한다.
 - 테스트용 DDL/쿼리는 가능하면 MySQL과 의미 차이가 나지 않게 유지하고, 차이가 생기면 그 이유를 테스트 코드나 설정에서 드러낸다.
 
+## Test Strength
+
+추가하거나 수정한 단위 테스트는 PIT 변이 테스트로 결함 검출력을 확인한다. 실행 방법과 대상 규칙은 [scripts/mutation/README.md](../../../scripts/mutation/README.md)가 원문이다.
+
+- 넓은 입력에서 항상 참인 도메인 규칙은 jqwik 속성 기반 테스트로 쓰고 `<대상 클래스>PropertyTest`에 둔다.
+- 기대값은 구현이 아니라 제품 명세에서 가져온다.
+- 점수 하한은 두지 않는다. 남은 변이는 동치인지, 빠진 규칙인지 이유를 밝힌다.
+- `mutationTest`는 `check`에 포함하지 않는다.
+
 ## Architecture Lint Contract
 
 백엔드에는 테스트 외에 프로젝트 전용 아키텍처 린트를 둔다.

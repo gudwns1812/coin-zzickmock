@@ -12,9 +12,12 @@ public record MemberRegisterInfo(String name, String nickname, Email email, Stri
     public MemberRegisterInfo {
         Assert.hasText(name, "이름은 필수입니다");
         Assert.isTrue(name.length() <= 100, "이름은 100자까지 쓸 수 있습니다");
+
         Objects.requireNonNull(email);
+
         Assert.hasText(phoneNumber, "전화번호는 필수입니다");
         Assert.isTrue(phoneNumber.length() <= 30, "전화번호는 30자까지 쓸 수 있습니다");
+
         nickname = WHITESPACE.matcher(nickname.strip()).replaceAll(" ");
         int length = nickname.codePointCount(0, nickname.length());
         Assert.isTrue(length >= 2 && length <= 30, "닉네임은 2~30자여야 합니다");

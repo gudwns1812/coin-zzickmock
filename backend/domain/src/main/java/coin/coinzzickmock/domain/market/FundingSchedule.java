@@ -22,9 +22,11 @@ public record FundingSchedule(int intervalHours, int firstHour) {
     /** now보다 뒤인 가장 가까운 정산 시각. now가 정산 시각이면 그다음 시각이다. */
     public Instant nextFundingAt(Instant now) {
         ZonedDateTime next = KoreanTime.dateOf(now).atTime(firstHour, 0).atZone(KoreanTime.ZONE);
+
         while (!next.toInstant().isAfter(now)) {
             next = next.plusHours(intervalHours);
         }
+
         return next.toInstant();
     }
 }

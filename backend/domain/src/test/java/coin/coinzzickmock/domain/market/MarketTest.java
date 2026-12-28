@@ -1,5 +1,7 @@
 package coin.coinzzickmock.domain.market;
 
+import static coin.coinzzickmock.domain.market.CoinAmountFixture.price;
+import static coin.coinzzickmock.domain.market.CoinAmountFixture.quantity;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
@@ -26,9 +28,9 @@ class MarketTest {
 
         assertThat(registered.getCoin()).isSameAs(coin);
         assertThat(registered.getSymbol()).isEqualTo("BTCUSDT");
-        assertThat(registered.getPriceStep()).isEqualByComparingTo("0.1");
-        assertThat(registered.getQuantityStep()).isEqualByComparingTo("0.0001");
-        assertThat(registered.getMinQuantity()).isEqualByComparingTo("0.0001");
+        assertThat(registered.getPriceStep()).isEqualTo(price("0.1"));
+        assertThat(registered.getQuantityStep()).isEqualTo(quantity("0.0001"));
+        assertThat(registered.getMinQuantity()).isEqualTo(quantity("0.0001"));
         assertThat(registered.getMaxLeverage()).isEqualTo(50);
         assertThat(registered.getFundingSchedule()).isEqualTo(FundingSchedule.everyEightHours());
         assertThat(registered.getStatus()).isEqualTo(MarketStatus.ACTIVE);
@@ -75,47 +77,49 @@ class MarketTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"0.1", "100000", "100000.10"})
-    void 가격_단위에_맞는_가격을_받는다(String price) {
-        assertThatCode(() -> market.validatePrice(new BigDecimal(price))).doesNotThrowAnyException();
+    void 가격_단위에_맞는_가격을_받는다(String value) {
+        assertThatCode(() -> market.validatePrice(price(value))).doesNotThrowAnyException();
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"0", "-0.1", "0.05", "100000.11"})
-    void 단위에_맞지_않거나_0_이하인_가격은_거절한다(String price) {
-        assertThatIllegalArgumentException().isThrownBy(() -> market.validatePrice(new BigDecimal(price)));
+    @ValueSource(strings = {"0.05", "100000.11"})
+    void 단위에_맞지_않는_가격은_거절한다(String value) {
+        CoinPrice price = price(value);
+
+        assertThatIllegalArgumentException().isThrownBy(() -> market.validatePrice(price));
     }
 
     @Test
     void 최소_수량보다_적거나_단위에_맞지_않는_수량은_거절한다() {
         Market minimumAboveStep = Market.register(CoinFixture.bitcoin(), MarketFixture.info("0.1", "0.01", "0.05", 50));
 
-        assertThatCode(() -> minimumAboveStep.validateQuantity(new BigDecimal("0.05"))).doesNotThrowAnyException();
-        assertThatCode(() -> minimumAboveStep.validateQuantity(new BigDecimal("0.06"))).doesNotThrowAnyException();
+        assertThatCode(() -> minimumAboveStep.validateQuantity(quantity("0.05"))).doesNotThrowAnyException();
+        assertThatCode(() -> minimumAboveStep.validateQuantity(quantity("0.06"))).doesNotThrowAnyException();
         assertThatIllegalArgumentException()
-                .isThrownBy(() -> minimumAboveStep.validateQuantity(new BigDecimal("0.04")))
+                .isThrownBy(() -> minimumAboveStep.validateQuantity(quantity("0.04")))
                 .withMessageContaining("최소 주문 수량");
         assertThatIllegalArgumentException()
-                .isThrownBy(() -> minimumAboveStep.validateQuantity(new BigDecimal("0.055")))
+                .isThrownBy(() -> minimumAboveStep.validateQuantity(quantity("0.055")))
                 .withMessageContaining("수량 단위");
     }
 
     @ParameterizedTest
     @CsvSource({"0.12345, 0.1234", "0.1234, 0.1234", "0.00009, 0", "0, 0"})
     void 수량을_단위에_맞게_잘라_준다(String quantity, String expected) {
-        assertThat(market.roundDownQuantity(new BigDecimal(quantity))).isEqualByComparingTo(expected);
+        assertThat(market.roundDownQuantity(new BigDecimal(quantity))).isEqualTo(quantity(expected));
     }
 
     @Test
     void 단위가_10의_거듭제곱이_아니어도_맞게_계산한다() {
         Market oddSteps = Market.register(CoinFixture.bitcoin(), MarketFixture.info("0.5", "0.05", "0.05", 50));
 
-        assertThatIllegalArgumentException().isThrownBy(() -> oddSteps.validatePrice(new BigDecimal("0.7")));
-        assertThat(oddSteps.roundDownQuantity(new BigDecimal("0.12"))).isEqualByComparingTo("0.10");
+        assertThatIllegalArgumentException().isThrownBy(() -> oddSteps.validatePrice(price("0.7")));
+        assertThat(oddSteps.roundDownQuantity(new BigDecimal("0.12"))).isEqualTo(quantity("0.10"));
     }
 
     @Test
     void 음수_수량은_자를_수_없다() {
-        assertThatIllegalArgumentException().isThrownBy(() -> market.roundDownQuantity(new BigDecimal("-1")));
+        assertThatIllegalArgumentException().isThrownBy(() -> market.roundDownQuantity(new BigDecimal("-0.00001")));
     }
 
     @ParameterizedTest

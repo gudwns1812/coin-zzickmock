@@ -26,6 +26,7 @@ public class PasswordCredential extends AbstractEntity {
         PasswordCredential credential = new PasswordCredential();
         credential.loginId = loginId;
         credential.passwordHash = encoder.encode(password);
+
         return credential;
     }
 

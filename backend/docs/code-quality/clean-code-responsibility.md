@@ -174,6 +174,14 @@ private OrderDecision decideOrder(TradingAccount account, PlaceOrderCommand comm
 위 코드는 모든 statement가 붙어 있어 단계 전환이 눈에 들어오지 않는다.
 작은 메서드라도 읽기 단위가 바뀌면 문단을 나눈다.
 
+필드와 긴 식도 같은 기준으로 나눈다.
+
+- 필드는 뜻이 가까운 것끼리 붙이고 묶음 사이에 빈 줄을 둔다. 어노테이션이나 주석이 달린 필드는 앞뒤에 빈 줄을 둔다.
+- 스트림은 한 줄에 단계 하나씩 쓴다. 단계가 둘 이하이고 짧으면 한 줄로 둔다.
+- 매개변수가 한 줄에 들어가지 않으면 한 줄에 하나씩 쓴다.
+
+코드를 쓰기 전에 읽는 요약은 `.claude/skills/write-backend-code/SKILL.md`에 있다.
+
 ## Class Responsibility
 
 클래스는 "무엇을 시작하는가"와 "어떤 메커니즘으로 돕는가"를 섞지 않는다.

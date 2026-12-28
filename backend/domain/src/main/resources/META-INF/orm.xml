@@ -41,15 +41,6 @@
             <basic name="symbol">
                 <column name="symbol" nullable="false" length="30"/>
             </basic>
-            <basic name="priceStep">
-                <column name="price_step" nullable="false" precision="20" scale="8"/>
-            </basic>
-            <basic name="quantityStep">
-                <column name="quantity_step" nullable="false" precision="20" scale="8"/>
-            </basic>
-            <basic name="minQuantity">
-                <column name="min_quantity" nullable="false" precision="20" scale="8"/>
-            </basic>
             <basic name="maxLeverage">
                 <column name="max_leverage" nullable="false"/>
             </basic>
@@ -60,6 +51,21 @@
             <one-to-one name="coin" fetch="LAZY" optional="false">
                 <join-column name="coin_id" nullable="false" unique="true"/>
             </one-to-one>
+            <embedded name="priceStep">
+                <attribute-override name="value.amount">
+                    <column name="price_step" nullable="false" precision="20" scale="8"/>
+                </attribute-override>
+            </embedded>
+            <embedded name="quantityStep">
+                <attribute-override name="value">
+                    <column name="quantity_step" nullable="false" precision="20" scale="8"/>
+                </attribute-override>
+            </embedded>
+            <embedded name="minQuantity">
+                <attribute-override name="value">
+                    <column name="min_quantity" nullable="false" precision="20" scale="8"/>
+                </attribute-override>
+            </embedded>
         </attributes>
     </entity>
 
@@ -135,15 +141,6 @@
     <entity class="coin.coinzzickmock.domain.account.Account">
         <table name="accounts"/>
         <attributes>
-            <basic name="balance">
-                <column name="balance" nullable="false" precision="28" scale="8"/>
-            </basic>
-            <basic name="positionMargin">
-                <column name="position_margin" nullable="false" precision="28" scale="8"/>
-            </basic>
-            <basic name="orderMargin">
-                <column name="order_margin" nullable="false" precision="28" scale="8"/>
-            </basic>
             <one-to-many name="tradingSettings" fetch="LAZY">
                 <join-column name="account_id" nullable="false"/>
                 <cascade>
@@ -159,6 +156,26 @@
                     <cascade-all/>
                 </cascade>
             </one-to-one>
+            <embedded name="balance">
+                <attribute-override name="amount">
+                    <column name="balance" nullable="false" precision="28" scale="8"/>
+                </attribute-override>
+            </embedded>
+            <embedded name="positionMargin">
+                <attribute-override name="amount">
+                    <column name="position_margin" nullable="false" precision="28" scale="8"/>
+                </attribute-override>
+            </embedded>
+            <embedded name="isolatedMargin">
+                <attribute-override name="amount">
+                    <column name="isolated_margin" nullable="false" precision="28" scale="8"/>
+                </attribute-override>
+            </embedded>
+            <embedded name="orderMargin">
+                <attribute-override name="amount">
+                    <column name="order_margin" nullable="false" precision="28" scale="8"/>
+                </attribute-override>
+            </embedded>
         </attributes>
     </entity>
 
@@ -205,12 +222,6 @@
                 <column name="type" nullable="false" length="20" updatable="false"/>
                 <enumerated>STRING</enumerated>
             </basic>
-            <basic name="amount">
-                <column name="amount" nullable="false" precision="28" scale="8" updatable="false"/>
-            </basic>
-            <basic name="balanceAfter">
-                <column name="balance_after" nullable="false" precision="28" scale="8" updatable="false"/>
-            </basic>
             <basic name="orderId">
                 <column name="order_id" updatable="false"/>
             </basic>
@@ -223,6 +234,99 @@
             <many-to-one name="account" fetch="LAZY" optional="false">
                 <join-column name="account_id" nullable="false" updatable="false"/>
             </many-to-one>
+            <embedded name="amount">
+                <attribute-override name="amount">
+                    <column name="amount" nullable="false" precision="28" scale="8" updatable="false"/>
+                </attribute-override>
+            </embedded>
+            <embedded name="balanceAfter">
+                <attribute-override name="amount">
+                    <column name="balance_after" nullable="false" precision="28" scale="8" updatable="false"/>
+                </attribute-override>
+            </embedded>
+        </attributes>
+    </entity>
+
+    <entity class="coin.coinzzickmock.domain.position.Position">
+        <table name="positions"/>
+        <attributes>
+            <basic name="side">
+                <column name="side" nullable="false" length="20"/>
+                <enumerated>STRING</enumerated>
+            </basic>
+            <basic name="marginMode">
+                <column name="margin_mode" nullable="false" length="20"/>
+                <enumerated>STRING</enumerated>
+            </basic>
+            <basic name="leverage">
+                <column name="leverage" nullable="false"/>
+            </basic>
+            <basic name="status">
+                <column name="status" nullable="false" length="20"/>
+                <enumerated>STRING</enumerated>
+            </basic>
+            <many-to-one name="account" fetch="LAZY" optional="false">
+                <join-column name="account_id" nullable="false"/>
+            </many-to-one>
+            <many-to-one name="market" fetch="LAZY" optional="false">
+                <join-column name="market_id" nullable="false"/>
+            </many-to-one>
+            <one-to-one name="history" fetch="LAZY" optional="false">
+                <join-column name="history_id" nullable="false" unique="true"/>
+                <cascade>
+                    <cascade-all/>
+                </cascade>
+            </one-to-one>
+            <embedded name="quantity">
+                <attribute-override name="value">
+                    <column name="quantity" nullable="false" precision="28" scale="8"/>
+                </attribute-override>
+            </embedded>
+            <embedded name="entryPrice">
+                <attribute-override name="value.amount">
+                    <column name="entry_price" nullable="false" precision="28" scale="8"/>
+                </attribute-override>
+            </embedded>
+            <embedded name="closedQuantity">
+                <attribute-override name="value">
+                    <column name="closed_quantity" nullable="false" precision="28" scale="8"/>
+                </attribute-override>
+            </embedded>
+            <embedded name="realizedPnl">
+                <attribute-override name="amount">
+                    <column name="realized_pnl" nullable="false" precision="28" scale="8"/>
+                </attribute-override>
+            </embedded>
+        </attributes>
+    </entity>
+
+    <entity class="coin.coinzzickmock.domain.position.PositionHistory">
+        <table name="position_histories"/>
+        <attributes>
+            <basic name="openedAt">
+                <column name="opened_at" nullable="false"/>
+            </basic>
+            <embedded name="openFee">
+                <attribute-override name="amount">
+                    <column name="open_fee" nullable="false" precision="28" scale="8"/>
+                </attribute-override>
+            </embedded>
+            <embedded name="closeFee">
+                <attribute-override name="amount">
+                    <column name="close_fee" nullable="false" precision="28" scale="8"/>
+                </attribute-override>
+            </embedded>
+            <embedded name="fundingCost">
+                <attribute-override name="amount">
+                    <column name="funding_cost" nullable="false" precision="28" scale="8"/>
+                </attribute-override>
+            </embedded>
+            <embedded name="closedValue">
+                <attribute-override name="amount">
+                    <column name="closed_value" nullable="false" precision="28" scale="8"/>
+                </attribute-override>
+            </embedded>
+            <embedded name="closeResult"/>
         </attributes>
     </entity>
 
@@ -234,6 +338,32 @@
             <basic name="firstHour">
                 <column name="funding_first_hour" nullable="false"/>
             </basic>
+        </attributes>
+    </embeddable>
+
+    <!-- 완전히 닫히기 전에는 모두 비어 있다 -->
+    <embeddable class="coin.coinzzickmock.domain.position.CloseResult">
+        <attributes>
+            <basic name="closedAt">
+                <column name="closed_at"/>
+            </basic>
+            <basic name="roi">
+                <column name="roi" precision="28" scale="8"/>
+            </basic>
+            <basic name="reason">
+                <column name="close_reason" length="20"/>
+                <enumerated>STRING</enumerated>
+            </basic>
+            <embedded name="averageExitPrice">
+                <attribute-override name="value.amount">
+                    <column name="average_exit_price" precision="28" scale="8"/>
+                </attribute-override>
+            </embedded>
+            <embedded name="netPnl">
+                <attribute-override name="amount">
+                    <column name="net_pnl" precision="28" scale="8"/>
+                </attribute-override>
+            </embedded>
         </attributes>
     </embeddable>
 </entity-mappings>

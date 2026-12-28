@@ -18,6 +18,7 @@ public class TradingSetting extends AbstractEntity {
 
     @ManyToOne
     private Market market;
+
     private MarginMode marginMode;
     private int leverage;
 
@@ -26,6 +27,7 @@ public class TradingSetting extends AbstractEntity {
         setting.market = market;
         setting.marginMode = MarginMode.CROSS;
         setting.leverage = Math.min(DEFAULT_LEVERAGE, market.getMaxLeverage());
+
         return setting;
     }
 
@@ -35,6 +37,7 @@ public class TradingSetting extends AbstractEntity {
 
     void changeLeverage(int leverage) {
         market.validateLeverage(leverage);
+
         this.leverage = leverage;
     }
 }

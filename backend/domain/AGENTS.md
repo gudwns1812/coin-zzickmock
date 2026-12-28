@@ -11,6 +11,7 @@
 
 ## Rules
 
+- 코드를 쓰기 전에 `write-backend-code` 스킬(`../../.claude/skills/write-backend-code/SKILL.md`)을 읽는다.
 - 다른 backend 모듈에 의존하지 않고, 아직 다른 모듈이 이 모듈에 의존하게 하지도 않는다.
 - 규칙이 문서와 다르거나 문서에 없으면 같은 변경에서 `도메인모델.md`를 고친다.
 - `RULES.md` 2-1의 10초 신선도 규칙은 기존 코드의 것이다. 이 모듈에는 넣지 않고 `도메인모델.md`의 체결 규칙과 [../docs/architecture/market-data.md](../docs/architecture/market-data.md)를 따른다.

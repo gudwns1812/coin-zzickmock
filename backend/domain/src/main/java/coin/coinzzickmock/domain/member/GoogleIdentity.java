@@ -23,6 +23,7 @@ public class GoogleIdentity extends AbstractEntity {
         GoogleIdentity identity = new GoogleIdentity();
         identity.subject = subject;
         identity.email = Objects.requireNonNull(email);
+
         return identity;
     }
 }

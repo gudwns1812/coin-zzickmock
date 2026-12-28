@@ -63,6 +63,169 @@
         </attributes>
     </entity>
 
+    <entity class="coin.coinzzickmock.domain.member.Member">
+        <table name="members"/>
+        <attributes>
+            <basic name="name">
+                <column name="name" nullable="false" length="100"/>
+            </basic>
+            <basic name="nickname">
+                <column name="nickname" nullable="false" length="60"/>
+            </basic>
+            <basic name="phoneNumber">
+                <column name="phone_number" nullable="false" length="30"/>
+            </basic>
+            <basic name="role">
+                <column name="role" nullable="false" length="20"/>
+                <enumerated>STRING</enumerated>
+            </basic>
+            <basic name="status">
+                <column name="status" nullable="false" length="20"/>
+                <enumerated>STRING</enumerated>
+            </basic>
+            <basic name="withdrawnAt">
+                <column name="withdrawn_at"/>
+            </basic>
+            <one-to-one name="googleIdentity" fetch="LAZY">
+                <join-column name="google_identity_id" unique="true"/>
+                <cascade>
+                    <cascade-all/>
+                </cascade>
+            </one-to-one>
+            <one-to-one name="passwordCredential" fetch="LAZY">
+                <join-column name="password_credential_id" unique="true"/>
+                <cascade>
+                    <cascade-all/>
+                </cascade>
+            </one-to-one>
+            <embedded name="email">
+                <attribute-override name="address">
+                    <column name="email" nullable="false" length="255"/>
+                </attribute-override>
+            </embedded>
+        </attributes>
+    </entity>
+
+    <entity class="coin.coinzzickmock.domain.member.GoogleIdentity">
+        <table name="google_identities"/>
+        <attributes>
+            <basic name="subject">
+                <column name="subject" nullable="false" length="255" unique="true"/>
+            </basic>
+            <embedded name="email">
+                <attribute-override name="address">
+                    <column name="email" nullable="false" length="255"/>
+                </attribute-override>
+            </embedded>
+        </attributes>
+    </entity>
+
+    <entity class="coin.coinzzickmock.domain.member.PasswordCredential">
+        <table name="password_credentials"/>
+        <attributes>
+            <basic name="loginId">
+                <column name="login_id" nullable="false" length="64" unique="true"/>
+            </basic>
+            <basic name="passwordHash">
+                <column name="password_hash" nullable="false" length="255"/>
+            </basic>
+        </attributes>
+    </entity>
+
+    <entity class="coin.coinzzickmock.domain.account.Account">
+        <table name="accounts"/>
+        <attributes>
+            <basic name="balance">
+                <column name="balance" nullable="false" precision="28" scale="8"/>
+            </basic>
+            <basic name="positionMargin">
+                <column name="position_margin" nullable="false" precision="28" scale="8"/>
+            </basic>
+            <basic name="orderMargin">
+                <column name="order_margin" nullable="false" precision="28" scale="8"/>
+            </basic>
+            <one-to-many name="tradingSettings" fetch="LAZY">
+                <join-column name="account_id" nullable="false"/>
+                <cascade>
+                    <cascade-all/>
+                </cascade>
+            </one-to-many>
+            <one-to-one name="member" fetch="LAZY" optional="false">
+                <join-column name="member_id" nullable="false" unique="true"/>
+            </one-to-one>
+            <one-to-one name="refill" fetch="LAZY" optional="false">
+                <join-column name="refill_id" nullable="false" unique="true"/>
+                <cascade>
+                    <cascade-all/>
+                </cascade>
+            </one-to-one>
+        </attributes>
+    </entity>
+
+    <entity class="coin.coinzzickmock.domain.account.Refill">
+        <table name="refills"/>
+        <attributes>
+            <basic name="week">
+                <column name="week_start" nullable="false"/>
+            </basic>
+            <basic name="remainingCount">
+                <column name="remaining_count" nullable="false"/>
+            </basic>
+        </attributes>
+    </entity>
+
+    <entity class="coin.coinzzickmock.domain.account.TradingSetting">
+        <table name="trading_settings">
+            <unique-constraint>
+                <column-name>account_id</column-name>
+                <column-name>market_id</column-name>
+            </unique-constraint>
+        </table>
+        <attributes>
+            <basic name="marginMode">
+                <column name="margin_mode" nullable="false" length="20"/>
+                <enumerated>STRING</enumerated>
+            </basic>
+            <basic name="leverage">
+                <column name="leverage" nullable="false"/>
+            </basic>
+            <many-to-one name="market" fetch="LAZY" optional="false">
+                <join-column name="market_id" nullable="false"/>
+            </many-to-one>
+        </attributes>
+    </entity>
+
+    <!-- 한 번 쓴 내역은 고치지 않는다 -->
+    <entity class="coin.coinzzickmock.domain.account.BalanceChange">
+        <table name="balance_changes">
+            <index column-list="account_id, change_date"/>
+        </table>
+        <attributes>
+            <basic name="type">
+                <column name="type" nullable="false" length="20" updatable="false"/>
+                <enumerated>STRING</enumerated>
+            </basic>
+            <basic name="amount">
+                <column name="amount" nullable="false" precision="28" scale="8" updatable="false"/>
+            </basic>
+            <basic name="balanceAfter">
+                <column name="balance_after" nullable="false" precision="28" scale="8" updatable="false"/>
+            </basic>
+            <basic name="orderId">
+                <column name="order_id" updatable="false"/>
+            </basic>
+            <basic name="date">
+                <column name="change_date" nullable="false" updatable="false"/>
+            </basic>
+            <basic name="occurredAt">
+                <column name="occurred_at" nullable="false" updatable="false"/>
+            </basic>
+            <many-to-one name="account" fetch="LAZY" optional="false">
+                <join-column name="account_id" nullable="false" updatable="false"/>
+            </many-to-one>
+        </attributes>
+    </entity>
+
     <embeddable class="coin.coinzzickmock.domain.market.FundingSchedule">
         <attributes>
             <basic name="intervalHours">

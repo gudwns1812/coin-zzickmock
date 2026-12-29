@@ -54,7 +54,7 @@ coin-zzickmock/
 │   ├── product/               # 화면과 사용자 흐름, UI 디자인
 │   ├── decisions/             # 되돌리기 어려운 결정과 그 이유
 │   ├── reference/             # Bitget API, DB schema
-│   ├── operations/            # 배포, 롤백, 관측성
+│   ├── operations/            # 배포, 서버 구성, 관측성
 │   └── legacy/                # 옛 구조 설명
 ├── infra/                     # Nginx, Prometheus, Grafana, Loki, Promtail 설정
 ├── docker-compose.yml              # 로컬 backend + DB/cache + 관측성 스택
@@ -106,6 +106,8 @@ docker compose up --build -d
 docker compose down
 ```
 
+DB와 Redis 데이터까지 지우려면 `docker compose down -v`를 실행합니다.
+
 주요 URL:
 
 - Backend health via Nginx: `http://localhost/actuator/health`
@@ -114,8 +116,8 @@ docker compose down
 - Grafana direct local port: `http://localhost:3001/grafana/`
 - Loki API: `http://localhost:3100`
 
-자세한 기준은 [docs/operations/observability/local-infra-stack.md](docs/operations/observability/local-infra-stack.md)를
-참고합니다.
+포트나 계정 같은 기본값을 바꾸려면 [infra/local.env.example](infra/local.env.example)을 루트의 `.env`로 복사해 고칩니다.
+프론트엔드는 이 스택에 없으므로 `http://localhost/`는 404를 돌려줍니다.
 
 ### 백엔드 단독 실행
 

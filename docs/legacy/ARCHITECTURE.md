@@ -23,7 +23,7 @@ coin-zzickmock/
 ├── docs/            # 제품 문서, 설계 기준, 계획, 참고 자료
 ├── docs/product/frontend.md      # 프론트 작업 기준과 읽기 순서
 ├── docs/legacy/BACKEND.md       # 백엔드 작업 기준과 읽기 순서
-├── docs/operations/release.md       # 배포/릴리즈 작업 기준과 읽기 순서
+├── docs/operations/       # 배포, 서버 구성, 관측성
 ├── README.md        # 저장소 입구와 실행 방법
 └── docs/legacy/ARCHITECTURE.md  # 최상위 구조와 책임 경계
 ```
@@ -176,7 +176,7 @@ Spring Boot 기반 서비스다.
 
 - `docs/product/`: 제품 요구사항과 기능 사양
 - `docs/reference/`: 조사 내용과 외부 참고 자료
-- `docs/operations/`: 배포, 릴리즈, 롤백 운영 문서
+- `docs/operations/`: 배포, 서버 구성, 관측성
 - `docs/reference/`: 생성 산출물
 
 코드를 어떻게 바꿀지보다 왜 바꾸는지를 확인하고 싶을 때 먼저 보는 곳이다.
@@ -245,7 +245,7 @@ Spring Boot 기반 서비스다.
 ## Where To Start
 
 - 저장소 실행과 전체 맥락: [README.md](../../README.md)
-- 배포와 릴리즈 운영 기준: [docs/operations/release.md](../operations/release.md)
+- 배포: [docs/operations/배포.md](../operations/배포.md)
 - 프론트 구조와 실제 진입점: [frontend/README.md](../../frontend/README.md)
 - 백엔드 작업 기준: [docs/legacy/BACKEND.md](BACKEND.md)
 - 백엔드 상세 설계: [docs/legacy/backend/README.md](backend/README.md)

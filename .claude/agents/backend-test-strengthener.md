@@ -11,7 +11,7 @@ model: opus
 ## 절차
 
 1. 기준 `summary.json`의 `undetected`를 읽는다. gradle.log, XML, HTML은 필요할 때만 `grep`한다.
-2. 대상 클래스와 기존 테스트를 읽고, `docs/product-specs/`에서 `grep -n '^#'`로 관련 절만 찾아 읽는다. 기대값은 구현이 아니라 명세에서 가져온다.
+2. 대상 클래스와 기존 테스트를 읽고, 명세(`backend/domain`은 `docs/domain/도메인모델.md`, 다른 모듈은 `docs/product/`와 `docs/legacy/coin-futures-simulation-rules.md`)에서 `grep -n '^#'`로 관련 절만 찾아 읽는다. 기대값은 구현이 아니라 명세에서 가져온다.
 3. 변이마다 하나로 분류한다.
    - `빠진 규칙`: 명세에 있는 동작을 아무도 검증하지 않는다. 테스트를 쓴다.
    - `동치`: 명세와 도메인이 허용하는 어떤 입력으로도 관찰 가능한 결과가 같다. 이유를 한 줄로 증명한다. "잡기 어렵다"는 동치가 아니다.

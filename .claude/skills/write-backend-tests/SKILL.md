@@ -19,7 +19,7 @@ void 최대_레버리지를_넘으면_거절한다()
 ```
 
 - `@Test`, `@ParameterizedTest`, `@Property` 모두 같다. jqwik의 `@Property`에는 `@DisplayName`이 적용되지 않으므로 `@DisplayName` 대신 메서드 이름으로 통일한다.
-- 용어는 `backend/docs/architecture/도메인모델.md`의 말을 쓴다. `setter`, `DB`처럼 굳은 말은 영어로 둔다.
+- 용어는 `docs/domain/도메인모델.md`의 말을 쓴다. `setter`, `DB`처럼 굳은 말은 영어로 둔다.
 - 메서드 이름은 숫자로 시작할 수 없다. `10초가_지나면` 대신 `받은_지_10초가_지나면`으로 쓴다.
 - 클래스 이름은 `MarketTest`, `MarketPropertyTest`처럼 영어로 둔다. 변이 테스트 러너가 이 이름으로 대상을 찾는다.
 - 픽스처, `@BeforeEach`, `@Provide` 같은 보조 메서드는 영어로 둔다.

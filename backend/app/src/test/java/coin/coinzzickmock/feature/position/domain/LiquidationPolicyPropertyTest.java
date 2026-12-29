@@ -16,7 +16,7 @@ import net.jqwik.api.Property;
 import net.jqwik.api.Provide;
 import net.jqwik.api.constraints.IntRange;
 
-/** 근거: docs/product-specs/coin-futures-simulation-rules.md "청산 규칙". */
+/** 근거: docs/legacy/coin-futures-simulation-rules.md "청산 규칙". */
 class LiquidationPolicyPropertyTest {
     private static final String TARGET = "BTCUSDT";
 

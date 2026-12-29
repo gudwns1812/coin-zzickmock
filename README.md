@@ -49,9 +49,13 @@ coin-zzickmock/
 ├── frontend/                  # 현재 사용자 경험을 담당하는 Next.js 앱
 ├── backend/                   # Gradle multi-project backend; app/ is the Spring Boot API/SSE runtime
 ├── docs/
-│   ├── product-specs/         # 제품 동작, 사용자 흐름, 계산 규칙
-│   ├── design-docs/           # 백엔드/UI 설계 기준
-│   └── generated/             # 현재 DB schema 같은 생성 산출물
+│   ├── rules/                 # 항상 지키는 규칙
+│   ├── domain/                # 도메인 모델
+│   ├── product/               # 화면과 사용자 흐름, UI 디자인
+│   ├── decisions/             # 되돌리기 어려운 결정과 그 이유
+│   ├── reference/             # Bitget API, DB schema
+│   ├── operations/            # 배포, 롤백, 관측성
+│   └── legacy/                # 옛 구조 설명
 ├── infra/                     # Nginx, Prometheus, Grafana, Loki, Promtail 설정
 ├── docker-compose.yml              # 로컬 backend + DB/cache + 관측성 스택
 └── README.md
@@ -110,7 +114,7 @@ docker compose down
 - Grafana direct local port: `http://localhost:3001/grafana/`
 - Loki API: `http://localhost:3100`
 
-자세한 기준은 [docs/release-docs/observability/local-infra-stack.md](docs/release-docs/observability/local-infra-stack.md)를
+자세한 기준은 [docs/operations/observability/local-infra-stack.md](docs/operations/observability/local-infra-stack.md)를
 참고합니다.
 
 ### 백엔드 단독 실행

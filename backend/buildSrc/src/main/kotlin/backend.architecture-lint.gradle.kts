@@ -11,7 +11,7 @@ private val forbiddenTopLevel = setOf("bootstrap", "support", "core", "extern", 
 private val layers = setOf("web", "job", "application", "domain", "infrastructure")
 private val backendModules = setOf("app", "push-app", "core", "stream", "storage", "external")
 private val leafAdapterModules = setOf("stream", "storage", "external")
-// These modules follow docs/architecture/아키텍처.md and are checked by their own ArchUnit tests.
+// These modules follow docs/rules/아키텍처.md and are checked by their own ArchUnit tests.
 private val hexagonalModules = setOf("domain")
 private val executableModules = setOf("app", "push-app")
 private val pushAppAllowedDependencies = setOf("core", "stream")

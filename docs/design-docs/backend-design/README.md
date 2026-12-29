@@ -6,7 +6,6 @@ This directory is a compatibility index only and no longer owns rule bodies.
 Canonical entrypoints:
 
 - [../../../backend/docs/README.md](/Users/hj.park/projects/coin-zzickmock/backend/docs/README.md)
-- [../../../backend/AGENTS.md](/Users/hj.park/projects/coin-zzickmock/backend/AGENTS.md)
 - [../../../BACKEND.md](/Users/hj.park/projects/coin-zzickmock/BACKEND.md)
 
 Compatibility map:

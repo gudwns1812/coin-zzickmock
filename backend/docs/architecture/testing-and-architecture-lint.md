@@ -49,7 +49,7 @@
 - Gradle task: `./gradlew architectureLint`
 - 통합 검증: `./gradlew check`
 - 리포트 경로: `backend/build/reports/architecture-lint/violations.jsonl`
-- 스캔 범위: `domain`을 뺀 모든 backend subproject의 `src/main/java`. `domain`은 [hexagonal.md](hexagonal.md)의 규칙을 따르며 자기 모듈의 `HexagonalArchitectureTest`가 검사한다
+- 스캔 범위: `domain`을 뺀 모든 backend subproject의 `src/main/java`. `domain`은 [아키텍처.md](아키텍처.md)의 규칙을 따르며 자기 모듈의 `HexagonalArchitectureTest`가 검사한다
 - backend module set: `app`, `push-app`, `core`, `stream`, `storage`, `external`
 - business core module set: `core`
 - leaf adapter module set: `stream`, `storage`, `external`
@@ -130,7 +130,6 @@ PR-7부터 `CROSS_FEATURE_INFRASTRUCTURE_IMPORTS`는 전체 feature infrastructu
 
 ## Related Documents
 
-- [AGENTS.md](/Users/hj.park/projects/coin-zzickmock/AGENTS.md)
 - [.github/workflows/ci.yml](/Users/hj.park/projects/coin-zzickmock/.github/workflows/ci.yml)
 - [02-package-and-wiring.md](/Users/hj.park/projects/coin-zzickmock/backend/docs/architecture/package-and-wiring.md)
 - [03-application-and-providers.md](/Users/hj.park/projects/coin-zzickmock/backend/core/docs/application-and-providers.md)

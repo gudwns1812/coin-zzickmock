@@ -1,5 +1,5 @@
 // Domain model of the hexagonal architecture. Aggregates are JPA entities.
-// No other module depends on it yet: see domain/AGENTS.md.
+// No other module depends on it yet. architectureLint enforces this.
 plugins {
     id("backend.java-conventions")
     `java-library`

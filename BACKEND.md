@@ -9,11 +9,9 @@
 
 Backend 작업의 문서 권위 순서는 아래와 같다.
 
-1. [AGENTS.md](/Users/hj.park/projects/coin-zzickmock/AGENTS.md)
+1. [CLAUDE.md](CLAUDE.md)
 2. 이 문서
-3. [backend/AGENTS.md](/Users/hj.park/projects/coin-zzickmock/backend/AGENTS.md)
-4. 변경 module의 `AGENTS.md`
-5. [backend/docs/README.md](/Users/hj.park/projects/coin-zzickmock/backend/docs/README.md) 또는 각 module `docs/`
+3. [backend/docs/README.md](/Users/hj.park/projects/coin-zzickmock/backend/docs/README.md) 또는 각 module `docs/`
 
 옛 `docs/design-docs/backend-design/` 경로는 compatibility index다.
 새 규칙의 원문은 `backend/docs`와 `backend/<module>/docs`에 둔다.
@@ -38,55 +36,48 @@ Java top-level package 이름으로 쓰지 않는다.
 
 ### Backend 공통 구조, module boundary, lint
 
-1. [backend/AGENTS.md](/Users/hj.park/projects/coin-zzickmock/backend/AGENTS.md)
-2. [backend/docs/README.md](/Users/hj.park/projects/coin-zzickmock/backend/docs/README.md)
-3. [backend/docs/architecture/foundations.md](/Users/hj.park/projects/coin-zzickmock/backend/docs/architecture/foundations.md)
-4. [backend/docs/architecture/package-and-wiring.md](/Users/hj.park/projects/coin-zzickmock/backend/docs/architecture/package-and-wiring.md)
-5. [backend/docs/architecture/testing-and-architecture-lint.md](/Users/hj.park/projects/coin-zzickmock/backend/docs/architecture/testing-and-architecture-lint.md)
+1. [backend/docs/README.md](/Users/hj.park/projects/coin-zzickmock/backend/docs/README.md)
+2. [backend/docs/architecture/foundations.md](/Users/hj.park/projects/coin-zzickmock/backend/docs/architecture/foundations.md)
+3. [backend/docs/architecture/package-and-wiring.md](/Users/hj.park/projects/coin-zzickmock/backend/docs/architecture/package-and-wiring.md)
+4. [backend/docs/architecture/testing-and-architecture-lint.md](/Users/hj.park/projects/coin-zzickmock/backend/docs/architecture/testing-and-architecture-lint.md)
 
 ### `core`: domain, application, provider contracts
 
-1. [backend/core/AGENTS.md](/Users/hj.park/projects/coin-zzickmock/backend/core/AGENTS.md)
-2. [backend/core/docs/README.md](/Users/hj.park/projects/coin-zzickmock/backend/core/docs/README.md)
-3. [backend/core/docs/domain-modeling-rules.md](/Users/hj.park/projects/coin-zzickmock/backend/core/docs/domain-modeling-rules.md)
-4. [backend/core/docs/application-and-providers.md](/Users/hj.park/projects/coin-zzickmock/backend/core/docs/application-and-providers.md)
+1. [backend/core/docs/README.md](/Users/hj.park/projects/coin-zzickmock/backend/core/docs/README.md)
+2. [backend/core/docs/domain-modeling-rules.md](/Users/hj.park/projects/coin-zzickmock/backend/core/docs/domain-modeling-rules.md)
+3. [backend/core/docs/application-and-providers.md](/Users/hj.park/projects/coin-zzickmock/backend/core/docs/application-and-providers.md)
 
 제품 공식이나 사용자 동작이 바뀌면 [docs/product-specs/README.md](/Users/hj.park/projects/coin-zzickmock/docs/product-specs/README.md)와 관련 명세도 함께 갱신한다.
 거래 계산은 특히 [docs/product-specs/coin-futures-simulation-rules.md](/Users/hj.park/projects/coin-zzickmock/docs/product-specs/coin-futures-simulation-rules.md)를 본다.
 
 ### `app`: executable app, web/job adapters, runtime assembly
 
-1. [backend/app/AGENTS.md](/Users/hj.park/projects/coin-zzickmock/backend/app/AGENTS.md)
-2. [backend/app/docs/README.md](/Users/hj.park/projects/coin-zzickmock/backend/app/docs/README.md)
-3. [backend/app/docs/assembly-and-runtime.md](/Users/hj.park/projects/coin-zzickmock/backend/app/docs/assembly-and-runtime.md)
-4. [backend/app/docs/web-and-job-adapters.md](/Users/hj.park/projects/coin-zzickmock/backend/app/docs/web-and-job-adapters.md)
+1. [backend/app/docs/README.md](/Users/hj.park/projects/coin-zzickmock/backend/app/docs/README.md)
+2. [backend/app/docs/assembly-and-runtime.md](/Users/hj.park/projects/coin-zzickmock/backend/app/docs/assembly-and-runtime.md)
+3. [backend/app/docs/web-and-job-adapters.md](/Users/hj.park/projects/coin-zzickmock/backend/app/docs/web-and-job-adapters.md)
 
 ### `push-app`: executable push server, Redis Stream relay
 
-1. [backend/push-app/AGENTS.md](/Users/hj.park/projects/coin-zzickmock/backend/push-app/AGENTS.md)
-2. [backend/push-app/docs/README.md](/Users/hj.park/projects/coin-zzickmock/backend/push-app/docs/README.md)
-3. [backend/push-app/docs/push-server-runtime.md](/Users/hj.park/projects/coin-zzickmock/backend/push-app/docs/push-server-runtime.md)
+1. [backend/push-app/docs/README.md](/Users/hj.park/projects/coin-zzickmock/backend/push-app/docs/README.md)
+2. [backend/push-app/docs/push-server-runtime.md](/Users/hj.park/projects/coin-zzickmock/backend/push-app/docs/push-server-runtime.md)
 
 ### `storage`: DB, persistence, schema
 
-1. [backend/storage/AGENTS.md](/Users/hj.park/projects/coin-zzickmock/backend/storage/AGENTS.md)
-2. [backend/storage/docs/README.md](/Users/hj.park/projects/coin-zzickmock/backend/storage/docs/README.md)
-3. [backend/storage/docs/persistence-rules.md](/Users/hj.park/projects/coin-zzickmock/backend/storage/docs/persistence-rules.md)
-4. [backend/storage/docs/schema-and-migration.md](/Users/hj.park/projects/coin-zzickmock/backend/storage/docs/schema-and-migration.md)
-5. [docs/generated/db-schema.md](/Users/hj.park/projects/coin-zzickmock/docs/generated/db-schema.md)
+1. [backend/storage/docs/README.md](/Users/hj.park/projects/coin-zzickmock/backend/storage/docs/README.md)
+2. [backend/storage/docs/persistence-rules.md](/Users/hj.park/projects/coin-zzickmock/backend/storage/docs/persistence-rules.md)
+3. [backend/storage/docs/schema-and-migration.md](/Users/hj.park/projects/coin-zzickmock/backend/storage/docs/schema-and-migration.md)
+4. [docs/generated/db-schema.md](/Users/hj.park/projects/coin-zzickmock/docs/generated/db-schema.md)
 
 ### `stream`: SSE/realtime delivery
 
-1. [backend/stream/AGENTS.md](/Users/hj.park/projects/coin-zzickmock/backend/stream/AGENTS.md)
-2. [backend/stream/docs/README.md](/Users/hj.park/projects/coin-zzickmock/backend/stream/docs/README.md)
-3. [backend/stream/docs/realtime-delivery-rules.md](/Users/hj.park/projects/coin-zzickmock/backend/stream/docs/realtime-delivery-rules.md)
+1. [backend/stream/docs/README.md](/Users/hj.park/projects/coin-zzickmock/backend/stream/docs/README.md)
+2. [backend/stream/docs/realtime-delivery-rules.md](/Users/hj.park/projects/coin-zzickmock/backend/stream/docs/realtime-delivery-rules.md)
 
 ### `external`: external adapters, Bitget
 
-1. [backend/external/AGENTS.md](/Users/hj.park/projects/coin-zzickmock/backend/external/AGENTS.md)
-2. [backend/external/docs/README.md](/Users/hj.park/projects/coin-zzickmock/backend/external/docs/README.md)
-3. [backend/external/docs/external-integration-rules.md](/Users/hj.park/projects/coin-zzickmock/backend/external/docs/external-integration-rules.md)
-4. [backend/external/docs/bitget-reference-map.md](/Users/hj.park/projects/coin-zzickmock/backend/external/docs/bitget-reference-map.md)
+1. [backend/external/docs/README.md](/Users/hj.park/projects/coin-zzickmock/backend/external/docs/README.md)
+2. [backend/external/docs/external-integration-rules.md](/Users/hj.park/projects/coin-zzickmock/backend/external/docs/external-integration-rules.md)
+3. [backend/external/docs/bitget-reference-map.md](/Users/hj.park/projects/coin-zzickmock/backend/external/docs/bitget-reference-map.md)
 
 ### 클린 코드, 네이밍, 예외
 
@@ -98,7 +89,6 @@ Java top-level package 이름으로 쓰지 않는다.
 
 - 문서와 다른 동작을 만들면 같은 작업에서 governing document를 갱신한다.
 - Backend 공통 규칙은 `backend/docs`, module-specific 규칙은 `backend/<module>/docs`가 원문이다.
-- Scoped `AGENTS.md`는 상위 규칙을 override하지 않는다.
 - 기능은 `feature/<feature-name>` 아래에서 수직으로 자른다.
 - 레이어는 `web`, `job`, `application`, `domain`, `infrastructure`로 고정한다.
 - executable Spring Boot module은 사용자 요청/API/DB 쓰기를 소유하는 `app`과 Redis Stream-backed SSE relay만 소유하는 `push-app`으로 제한한다.
@@ -125,5 +115,3 @@ cd backend
 ./gradlew check --console=plain
 ./gradlew :app:bootJar :push-app:bootJar --console=plain
 ```
-
-Module-specific targeted tests are listed in each module `AGENTS.md`.

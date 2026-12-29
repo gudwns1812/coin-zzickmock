@@ -1,6 +1,6 @@
-# Branch And PR Rules
+# Branch, Commit And PR Rules
 
-이 문서는 저장소의 브랜치 생성과 PR naming 규칙을 고정한다. 외부 GitHub skill, 자동화 도구, 에이전트 기본값보다 이 저장소 규칙이 항상 우선한다.
+이 문서는 저장소의 브랜치 생성, 커밋 메시지, PR naming 규칙을 고정한다. 외부 GitHub skill, 자동화 도구, 에이전트 기본값보다 이 저장소 규칙이 항상 우선한다.
 
 ## Branch Name Policy
 
@@ -40,6 +40,24 @@ ci/branch-name-check
 - 외부 skill이 `codex/{description}` 같은 기본 브랜치명을 제안해도 그대로 쓰면 안 된다.
 - `market-realtime-event-split`처럼 `<type>/` prefix가 없는 브랜치는 금지한다.
 - 공백, 대문자, 한글 slug는 브랜치명에 쓰지 않는다. 설명은 PR 제목/본문에 쓴다.
+
+## Commit Message Policy
+
+```text
+<무엇을 바꿨는지가 아니라 왜 바꿨는지>
+
+<필요하면 제약과 접근 방식을 짧게>
+
+Constraint: <결정에 영향을 준 외부 제약>
+Rejected: <검토한 대안> | <쓰지 않은 이유>
+Confidence: <low|medium|high>
+Scope-risk: <narrow|moderate|broad>
+Directive: <다음에 고칠 사람이 알아야 할 주의점>
+Tested: <확인한 것>
+Not-tested: <확인하지 못한 것>
+```
+
+결정을 이해하는 데 도움이 되는 trailer만 쓴다. 커밋 메시지와 PR 제목, 본문에 AI 도구 표기를 넣지 않는다.
 
 ## PR Title Policy
 

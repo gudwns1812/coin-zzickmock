@@ -57,7 +57,7 @@ coin-zzickmock/
 ### Backend Architecture
 
 백엔드는 Gradle multi-project 위에서 `clean architecture lite`를 목표로 한 feature-first 구조다.
-상세 원문은 [BACKEND.md](/Users/hj.park/projects/coin-zzickmock/BACKEND.md), [backend/AGENTS.md](/Users/hj.park/projects/coin-zzickmock/backend/AGENTS.md), [backend/docs/README.md](/Users/hj.park/projects/coin-zzickmock/backend/docs/README.md)에 둔다.
+상세 원문은 [BACKEND.md](/Users/hj.park/projects/coin-zzickmock/BACKEND.md), [backend/docs/README.md](/Users/hj.park/projects/coin-zzickmock/backend/docs/README.md)에 둔다.
 
 Gradle module 구조:
 

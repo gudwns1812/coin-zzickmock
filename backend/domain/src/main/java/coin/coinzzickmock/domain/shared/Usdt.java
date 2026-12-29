@@ -19,6 +19,10 @@ public record Usdt(BigDecimal amount) implements Comparable<Usdt> {
         return new Usdt(amount.divide(divisor, SCALE, RoundingMode.HALF_UP));
     }
 
+    public Usdt divideDown(BigDecimal divisor) {
+        return new Usdt(amount.divide(divisor, SCALE, RoundingMode.FLOOR));
+    }
+
     /** 나누어떨어지지 않으면 올림한다. */
     public Usdt divideUp(int divisor) {
         return new Usdt(amount.divide(BigDecimal.valueOf(divisor), SCALE, RoundingMode.CEILING));

@@ -330,6 +330,60 @@
         </attributes>
     </entity>
 
+    <entity class="coin.coinzzickmock.domain.order.Order">
+        <table name="orders"/>
+        <attributes>
+            <basic name="side">
+                <column name="side" nullable="false" length="20"/>
+                <enumerated>STRING</enumerated>
+            </basic>
+            <basic name="purpose">
+                <column name="purpose" nullable="false" length="20"/>
+                <enumerated>STRING</enumerated>
+            </basic>
+            <basic name="type">
+                <column name="type" nullable="false" length="20"/>
+                <enumerated>STRING</enumerated>
+            </basic>
+            <basic name="status">
+                <column name="status" nullable="false" length="20"/>
+                <enumerated>STRING</enumerated>
+            </basic>
+            <basic name="limitPriceSetAt">
+                <column name="limit_price_set_at"/>
+            </basic>
+            <basic name="orderedAt">
+                <column name="ordered_at" nullable="false"/>
+            </basic>
+            <many-to-one name="account" fetch="LAZY" optional="false">
+                <join-column name="account_id" nullable="false"/>
+            </many-to-one>
+            <many-to-one name="market" fetch="LAZY" optional="false">
+                <join-column name="market_id" nullable="false"/>
+            </many-to-one>
+            <many-to-one name="position" fetch="LAZY">
+                <join-column name="position_id"/>
+            </many-to-one>
+            <embedded name="quantity">
+                <attribute-override name="value">
+                    <column name="quantity" precision="28" scale="8"/>
+                </attribute-override>
+            </embedded>
+            <embedded name="limitPrice">
+                <attribute-override name="value.amount">
+                    <column name="limit_price" precision="28" scale="8"/>
+                </attribute-override>
+            </embedded>
+            <embedded name="reservedAmount">
+                <attribute-override name="amount">
+                    <column name="reserved_amount" precision="28" scale="8"/>
+                </attribute-override>
+            </embedded>
+            <embedded name="trigger"/>
+            <embedded name="execution"/>
+        </attributes>
+    </entity>
+
     <embeddable class="coin.coinzzickmock.domain.market.FundingSchedule">
         <attributes>
             <basic name="intervalHours">
@@ -362,6 +416,45 @@
             <embedded name="netPnl">
                 <attribute-override name="amount">
                     <column name="net_pnl" precision="28" scale="8"/>
+                </attribute-override>
+            </embedded>
+        </attributes>
+    </embeddable>
+
+    <embeddable class="coin.coinzzickmock.domain.order.Trigger">
+        <attributes>
+            <basic name="type">
+                <column name="trigger_type" length="20"/>
+                <enumerated>STRING</enumerated>
+            </basic>
+            <basic name="closeAll">
+                <column name="trigger_close_all"/>
+            </basic>
+            <embedded name="price">
+                <attribute-override name="value.amount">
+                    <column name="trigger_price" precision="28" scale="8"/>
+                </attribute-override>
+            </embedded>
+        </attributes>
+    </embeddable>
+
+    <embeddable class="coin.coinzzickmock.domain.order.Execution">
+        <attributes>
+            <basic name="feeType">
+                <column name="fee_type" length="20"/>
+                <enumerated>STRING</enumerated>
+            </basic>
+            <basic name="executedAt">
+                <column name="executed_at"/>
+            </basic>
+            <embedded name="price">
+                <attribute-override name="value.amount">
+                    <column name="execution_price" precision="28" scale="8"/>
+                </attribute-override>
+            </embedded>
+            <embedded name="fee">
+                <attribute-override name="amount">
+                    <column name="fee" precision="28" scale="8"/>
                 </attribute-override>
             </embedded>
         </attributes>

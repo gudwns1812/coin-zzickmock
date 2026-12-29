@@ -2,6 +2,7 @@ package coin.coinzzickmock.domain;
 
 import static coin.coinzzickmock.domain.market.CoinAmountFixture.price;
 import static coin.coinzzickmock.domain.market.CoinAmountFixture.quantity;
+import static coin.coinzzickmock.domain.order.OrderFixture.size;
 import static coin.coinzzickmock.domain.shared.AmountFixture.usdt;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -26,6 +27,14 @@ import coin.coinzzickmock.domain.member.MemberFixture;
 import coin.coinzzickmock.domain.member.MemberRegisterInfo;
 import coin.coinzzickmock.domain.member.PasswordCredential;
 import coin.coinzzickmock.domain.member.PasswordEncoder;
+import coin.coinzzickmock.domain.order.Execution;
+import coin.coinzzickmock.domain.order.FeeType;
+import coin.coinzzickmock.domain.order.Order;
+import coin.coinzzickmock.domain.order.OrderPurpose;
+import coin.coinzzickmock.domain.order.OrderStatus;
+import coin.coinzzickmock.domain.order.OrderType;
+import coin.coinzzickmock.domain.order.Trigger;
+import coin.coinzzickmock.domain.order.TriggerType;
 import coin.coinzzickmock.domain.position.CloseReason;
 import coin.coinzzickmock.domain.position.CloseResult;
 import coin.coinzzickmock.domain.position.Position;
@@ -66,7 +75,7 @@ class EntityMappingTest {
         factory = new HibernatePersistenceConfiguration("domain")
                 .managedClasses(Coin.class, Market.class, Member.class, GoogleIdentity.class, PasswordCredential.class,
                         Account.class, Refill.class, TradingSetting.class, BalanceChange.class,
-                        Position.class, PositionHistory.class)
+                        Position.class, PositionHistory.class, Order.class)
                 .mappingFiles("META-INF/orm.xml")
                 .jdbcUrl("jdbc:h2:mem:domain;MODE=MySQL")
                 .schemaToolingAction(Action.CREATE_DROP)
@@ -398,6 +407,72 @@ class EntityMappingTest {
     }
 
     @Test
+    void 대기하는_지정가_주문을_저장하고_다시_읽으면_값이_같다() {
+        String huge = "99999999999999999999.99999999";
+        Order order = Order.openLimit(persistAccount(), persistMarket(), PositionSide.SHORT,
+                size("0.0003"), price("100.1"), price("100"), NOW);
+        order.reserve();
+        order.changeLimitPrice(price("100.2"), NOW.plusSeconds(1));
+        Map<String, Object> columns = Map.of("quantity", quantity(huge), "limitPrice", price(huge),
+                "reservedAmount", usdt(huge));
+        columns.forEach((field, value) -> ReflectionTestUtils.setField(order, field, value));
+        factory.runInTransaction(em -> em.persist(order));
+
+        factory.runInTransaction(em -> {
+            Order loaded = em.find(Order.class, order.getId());
+
+            assertThat(columns).allSatisfy((field, value) ->
+                    assertThat(ReflectionTestUtils.getField(loaded, field)).as(field).isEqualTo(value));
+            assertThat(loaded.getAccount()).isEqualTo(order.getAccount());
+            assertThat(loaded.getMarket()).isEqualTo(order.getMarket());
+            assertThat(loaded.getPosition()).isNull();
+            assertThat(loaded.getLimitPriceSetAt()).isEqualTo(NOW.plusSeconds(1));
+            assertThat(loaded.getOrderedAt()).isEqualTo(NOW);
+            assertThat(loaded.getTrigger()).isNull();
+            assertThat(loaded.getExecution()).isNull();
+            assertThat((Object[]) em.createNativeQuery(
+                    "select side, purpose, type, status from orders", Object[].class).getSingleResult())
+                    .containsExactly("SHORT", "OPEN", "LIMIT", "PENDING");
+        });
+    }
+
+    @Test
+    void 익절_주문은_수량_없이_저장하고_체결_결과를_남긴다() {
+        String huge = "99999999999999999999.99999999";
+        Position position = persistPosition();
+        Order order = Order.takeProfit(position, price("90"), null, price("100"), NOW);
+        ReflectionTestUtils.setField(order, "trigger", new Trigger(TriggerType.TAKE_PROFIT, price(huge), true));
+        factory.runInTransaction(em -> em.persist(order));
+
+        Execution execution = new Execution(price(huge), usdt(huge), FeeType.TAKER, NOW);
+        factory.runInTransaction(em -> {
+            Order loaded = em.find(Order.class, order.getId());
+
+            assertThat(loaded.getQuantity()).isNull();
+            assertThat(loaded.getLimitPrice()).isNull();
+            assertThat(loaded.getReservedAmount()).isNull();
+            assertThat(loaded.getPosition()).isEqualTo(position);
+            assertThat(loaded.getTrigger()).isEqualTo(new Trigger(TriggerType.TAKE_PROFIT, price(huge), true));
+            assertThat(loaded.getPurpose()).isEqualTo(OrderPurpose.CLOSE);
+            assertThat(loaded.getType()).isEqualTo(OrderType.MARKET);
+
+            loaded.fillTriggered(price("1"), price("1"), NOW);
+            ReflectionTestUtils.setField(loaded, "execution", execution);
+        });
+
+        factory.runInTransaction(em -> {
+            Order loaded = em.find(Order.class, order.getId());
+
+            assertThat(loaded.getStatus()).isEqualTo(OrderStatus.FILLED);
+            assertThat(loaded.getQuantity()).isEqualTo(quantity("0.0003"));
+            assertThat(loaded.getExecution()).isEqualTo(execution);
+            assertThat((Object[]) em.createNativeQuery(
+                    "select trigger_type, fee_type from orders", Object[].class).getSingleResult())
+                    .containsExactly("TAKE_PROFIT", "TAKER");
+        });
+    }
+
+    @Test
     void 길이가_가장_긴_회원_정보를_저장할_수_있다() {
         MemberRegisterInfo info = new MemberRegisterInfo("가".repeat(100), "𠀀".repeat(30),
                 new Email("a".repeat(243) + "@example.com"), "0".repeat(30));
@@ -430,7 +505,11 @@ class EntityMappingTest {
                 .containsExactlyInAnyOrder("members.withdrawn_at", "members.google_identity_id",
                         "members.password_credential_id", "balance_changes.order_id",
                         "position_histories.closed_at", "position_histories.average_exit_price",
-                        "position_histories.net_pnl", "position_histories.roi", "position_histories.close_reason"));
+                        "position_histories.net_pnl", "position_histories.roi", "position_histories.close_reason",
+                        "orders.position_id", "orders.quantity", "orders.limit_price", "orders.limit_price_set_at",
+                        "orders.reserved_amount", "orders.trigger_type", "orders.trigger_price",
+                        "orders.trigger_close_all", "orders.execution_price", "orders.fee", "orders.fee_type",
+                        "orders.executed_at"));
     }
 
     @Test

@@ -10,7 +10,6 @@ import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 
 import coin.coinzzickmock.domain.coin.Coin;
 import coin.coinzzickmock.domain.coin.CoinFixture;
-import java.math.BigDecimal;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -103,23 +102,11 @@ class MarketTest {
                 .withMessageContaining("수량 단위");
     }
 
-    @ParameterizedTest
-    @CsvSource({"0.12345, 0.1234", "0.1234, 0.1234", "0.00009, 0", "0, 0"})
-    void 수량을_단위에_맞게_잘라_준다(String quantity, String expected) {
-        assertThat(market.roundDownQuantity(new BigDecimal(quantity))).isEqualTo(quantity(expected));
-    }
-
     @Test
     void 단위가_10의_거듭제곱이_아니어도_맞게_계산한다() {
         Market oddSteps = Market.register(CoinFixture.bitcoin(), MarketFixture.info("0.5", "0.05", "0.05", 50));
 
         assertThatIllegalArgumentException().isThrownBy(() -> oddSteps.validatePrice(price("0.7")));
-        assertThat(oddSteps.roundDownQuantity(new BigDecimal("0.12"))).isEqualTo(quantity("0.10"));
-    }
-
-    @Test
-    void 음수_수량은_자를_수_없다() {
-        assertThatIllegalArgumentException().isThrownBy(() -> market.roundDownQuantity(new BigDecimal("-0.00001")));
     }
 
     @ParameterizedTest

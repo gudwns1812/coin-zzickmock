@@ -80,7 +80,7 @@ public class Position extends AbstractEntity {
         return position;
     }
 
-    /** 더 쓴 증거금을 돌려준다. */
+    /** 더 쓴 증거금을 돌려준다. 대기 주문이 묶어 둔 돈을 넘지 않도록 진입가를 버림한다. */
     public Usdt increase(CoinQuantity quantity, CoinPrice price, Usdt fee) {
         requireOpen();
         market.validateQuantity(quantity);
@@ -90,7 +90,7 @@ public class Position extends AbstractEntity {
         CoinQuantity total = this.quantity.plus(quantity);
         Usdt value = entryPrice.multiply(this.quantity).plus(price.multiply(quantity));
 
-        this.entryPrice = CoinPrice.average(value, total);
+        this.entryPrice = CoinPrice.averageDown(value, total);
         this.quantity = total;
         history.addOpen(fee);
 
@@ -100,7 +100,6 @@ public class Position extends AbstractEntity {
     /** 직접 닫기, 익절/손절, 청산에 모두 쓴다. 남은 수량이 최소 주문 수량보다 적어도 닫을 수 있다. */
     public CloseSettlement reduce(
             CoinQuantity quantity, CoinPrice price, Usdt fee, CloseReason reason, Instant now) {
-        requireOpen();
         requireClosable(quantity);
         fee.requireNotNegative();
         Objects.requireNonNull(reason);
@@ -141,6 +140,11 @@ public class Position extends AbstractEntity {
         return after.minus(before);
     }
 
+    /** 맡긴 돈이 필요한 돈보다 적어지지 않게 올림한다. */
+    public static Usdt requiredMargin(CoinPrice price, CoinQuantity quantity, int leverage) {
+        return price.multiply(quantity).divideUp(leverage);
+    }
+
     public Usdt margin() {
         return marginOf(quantity, leverage);
     }
@@ -172,9 +176,8 @@ public class Position extends AbstractEntity {
         return marginMode == MarginMode.ISOLATED ? pnl.max(margin.negate()) : pnl;
     }
 
-    /** 맡긴 돈이 필요한 돈보다 적어지지 않게 올림한다. */
     private Usdt marginOf(CoinQuantity quantity, int leverage) {
-        return entryPrice.multiply(quantity).divideUp(leverage);
+        return requiredMargin(entryPrice, quantity, leverage);
     }
 
     private Usdt pnlOf(CoinQuantity quantity, CoinPrice price) {
@@ -189,7 +192,8 @@ public class Position extends AbstractEntity {
         Assert.state(isOpen(), "이미 닫힌 포지션입니다");
     }
 
-    private void requireClosable(CoinQuantity quantity) {
+    public void requireClosable(CoinQuantity quantity) {
+        requireOpen();
         Assert.isTrue(!quantity.isZero(), "수량은 0보다 커야 합니다");
         Assert.isTrue(quantity.compareTo(this.quantity) <= 0, "가진 수량보다 많이 닫을 수 없습니다");
         Assert.isTrue(market.isMultipleOfQuantityStep(quantity), "수량이 시장의 수량 단위에 맞지 않습니다");

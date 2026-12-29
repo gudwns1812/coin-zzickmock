@@ -16,6 +16,10 @@ public record CoinPrice(Usdt value) {
         return new CoinPrice(totalValue.divide(quantity.value()));
     }
 
+    public static CoinPrice averageDown(Usdt totalValue, CoinQuantity quantity) {
+        return new CoinPrice(totalValue.divideDown(quantity.value()));
+    }
+
     /** 가격 x 수량 */
     public Usdt multiply(CoinQuantity quantity) {
         return value.multiply(quantity.value());

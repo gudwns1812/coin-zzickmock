@@ -1,6 +1,6 @@
 // 무작위 조작 중 항상 참이어야 하는 속성. 새 기능은 스크립트를 새로 만들지 말고 여기에 속성만 추가한다.
 // check는 위반이면 설명 문자열을, 정상이면 null을 반환한다. spec에는 근거 문서를 적는다.
-const SIM = "docs/product-specs/coin-futures-simulation-rules.md";
+const SIM = "docs/legacy/coin-futures-simulation-rules.md";
 const FEE_RATE = { MAKER: 0.00015, TAKER: 0.0005 };
 
 const near = (actual, expected) => Math.abs(actual - expected) <= 1e-4 + Math.abs(expected) * 1e-6;

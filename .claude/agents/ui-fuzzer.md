@@ -15,7 +15,7 @@ model: sonnet
 
 ## 절차
 
-1. `git diff`와 관련 `docs/product-specs/` 절에서 변경된 화면, 조작 요소, API를 파악한다.
+1. `git diff`와 관련 `docs/product/` 절에서 변경된 화면, 조작 요소, API를 파악한다.
 2. `npm run fuzz:stack -- status`로 확인하고, 꺼져 있으면 `npm run fuzz:stack -- up`. 백엔드 코드가 바뀌었으면 켜져 있어도 `up`으로 다시 빌드한다.
 3. 변경 기능에 조준해 실행하고, 이어서 다른 seed와 인접 화면으로 넓힌다. 한 실행은 1~2분이다.
 4. `coverage`를 확인한다. 변경된 요소가 `exercised`에 없거나 관련 API 성공 호출이 0이면 기능을 검증한 것이 아니다. `FUZZ_FOCUS`를 좁혀 다시 실행한다.

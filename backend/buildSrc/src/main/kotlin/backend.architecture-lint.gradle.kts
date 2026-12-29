@@ -11,7 +11,7 @@ private val forbiddenTopLevel = setOf("bootstrap", "support", "core", "extern", 
 private val layers = setOf("web", "job", "application", "domain", "infrastructure")
 private val backendModules = setOf("app", "push-app", "core", "stream", "storage", "external")
 private val leafAdapterModules = setOf("stream", "storage", "external")
-// These modules follow docs/architecture/hexagonal.md and are checked by their own ArchUnit tests.
+// These modules follow docs/rules/아키텍처.md and are checked by their own ArchUnit tests.
 private val hexagonalModules = setOf("domain")
 private val executableModules = setOf("app", "push-app")
 private val pushAppAllowedDependencies = setOf("core", "stream")
@@ -213,7 +213,7 @@ tasks.register("architectureLint") {
                                 module.buildFile.readLines().lineOf { "project(\":$dependency\")" in it },
                                 "MODULE_HEXAGONAL_NOT_WIRED_YET",
                                 "$dependency module은 아직 다른 module에 연결하지 않습니다. app이 새 엔티티를 스캔해 테이블 없이 기동합니다.",
-                                "의존을 제거하세요. 테이블과 서비스가 준비되어 연결할 때는 hexagonal.md와 이 규칙을 함께 고칩니다.",
+                                "의존을 제거하세요. 테이블과 서비스가 준비되어 연결할 때는 이 규칙을 고칩니다.",
                                 "moduleName" to name, "dependencyModuleName" to dependency,
                                 "configurationName" to configuration.name,
                             )

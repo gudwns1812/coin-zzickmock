@@ -198,8 +198,7 @@ npm run build --workspace frontend
 
 Local Docker backend는 HTTP 개발 환경에서 backend-owned cookie를 저장할 수 있도록 `APP_AUTH_COOKIE_SECURE=false`, `APP_AUTH_COOKIE_SAME_SITE=Lax`를 기본값으로 둡니다. Production backend는 Vercel frontend와 cross-origin으로 동작해야 하므로 `APP_AUTH_COOKIE_SECURE=true`, `APP_AUTH_COOKIE_SAME_SITE=None` 계약을 유지합니다.
 
-Frontend Vercel 운영 환경 변수와 Preview/Production 배포 기준은
-[docs/release-docs/05-frontend-vercel-operations.md](/Users/hj.park/projects/coin-zzickmock/docs/release-docs/05-frontend-vercel-operations.md)를 따른다.
+Vercel 배포와 되돌리는 방법은 [docs/operations/배포.md](../docs/operations/배포.md)를 따른다.
 
 Tracked environment defaults:
 

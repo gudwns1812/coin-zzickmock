@@ -3,7 +3,7 @@
 `coin-zzickmock`는 Bitget 선물 시장 데이터를 바탕으로 가상 USDT 선물 거래를 시뮬레이션하는 데스크톱 우선 서비스입니다.
 주문, 포지션, 손익, 청산가, 리워드 흐름을 실제 거래소 주문 전송 없이 프로젝트 내부 규칙으로 처리합니다.
 
-실제 자산 수탁, 실주문 전송, 현금 입출금은 범위에 포함하지 않습니다. 시장 데이터는 Bitget 데이터를 사용할 수 있지만, 주문 체결과 손익 반영은 프로젝트의 모의투자 규칙을 따릅니다.
+실제 자산 수탁, 실주문 전송, 현금 입출금은 범위에 포함하지 않습니다. 트레일링 스탑, 여러 자산을 담보로 쓰는 거래, 거래 대회, 모바일 화면, 커뮤니티의 신고와 차단도 만들지 않습니다. 시장 데이터는 Bitget 데이터를 사용할 수 있지만, 주문 체결과 손익 반영은 프로젝트의 모의투자 규칙을 따릅니다.
 
 - 서비스 URL: [https://coin-zzickmock-frontend.vercel.app](https://coin-zzickmock-frontend.vercel.app)
 
@@ -49,9 +49,13 @@ coin-zzickmock/
 ├── frontend/                  # 현재 사용자 경험을 담당하는 Next.js 앱
 ├── backend/                   # Gradle multi-project backend; app/ is the Spring Boot API/SSE runtime
 ├── docs/
-│   ├── product-specs/         # 제품 동작, 사용자 흐름, 계산 규칙
-│   ├── design-docs/           # 백엔드/UI 설계 기준
-│   └── generated/             # 현재 DB schema 같은 생성 산출물
+│   ├── rules/                 # 항상 지키는 규칙
+│   ├── domain/                # 도메인 모델
+│   ├── product/               # 화면, 디자인
+│   ├── decisions/             # 되돌리기 어려운 결정과 그 이유
+│   ├── reference/             # Bitget API, DB schema
+│   ├── operations/            # 배포, 서버 구성, 관측성
+│   └── legacy/                # 옛 구조 설명
 ├── infra/                     # Nginx, Prometheus, Grafana, Loki, Promtail 설정
 ├── docker-compose.yml              # 로컬 backend + DB/cache + 관측성 스택
 └── README.md
@@ -102,6 +106,8 @@ docker compose up --build -d
 docker compose down
 ```
 
+DB와 Redis 데이터까지 지우려면 `docker compose down -v`를 실행합니다.
+
 주요 URL:
 
 - Backend health via Nginx: `http://localhost/actuator/health`
@@ -110,8 +116,8 @@ docker compose down
 - Grafana direct local port: `http://localhost:3001/grafana/`
 - Loki API: `http://localhost:3100`
 
-자세한 기준은 [docs/release-docs/observability/local-infra-stack.md](docs/release-docs/observability/local-infra-stack.md)를
-참고합니다.
+포트나 계정 같은 기본값을 바꾸려면 [infra/local.env.example](infra/local.env.example)을 루트의 `.env`로 복사해 고칩니다.
+프론트엔드는 이 스택에 없으므로 `http://localhost/`는 404를 돌려줍니다.
 
 ### 백엔드 단독 실행
 

@@ -7,7 +7,7 @@ description: 백엔드 Java 코드의 줄바꿈과 문단 규칙. backend/*/src�
 
 ## 함께 읽히는 것은 붙이고, 단계가 바뀌면 빈 줄을 둔다
 
-원문은 `backend/docs/code-quality/clean-code-responsibility.md`의 "Method Paragraphs And Blank Lines"이다. 코드가 한 덩어리로 붙어 있으면 맞는 코드라도 다시 쓴다.
+코드가 한 덩어리로 붙어 있으면 맞는 코드라도 다시 쓴다.
 
 ```java
 // 나쁨: 검증, 계산, 상태 변경, 반환이 한 덩어리다

@@ -40,7 +40,7 @@ import org.hibernate.proxy.HibernateProxy;
 import org.hibernate.proxy.LazyInitializer;
 import org.junit.jupiter.api.Test;
 
-/** docs/architecture/hexagonal.md의 도메인 규칙을 강제한다. */
+/** docs/rules/아키텍처.md의 도메인 규칙을 강제한다. */
 class HexagonalArchitectureTest {
     private static final String DOMAIN = "coin.coinzzickmock.domain";
     private static final JavaClasses CLASSES = new ClassFileImporter()

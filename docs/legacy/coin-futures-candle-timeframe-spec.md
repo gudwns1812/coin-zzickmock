@@ -216,8 +216,7 @@ Bitget 요청의 `startTime`과 `endTime`은 선택 기간 경계에 맞춰 정�
 
 ## 관련 문서
 
-- [docs/product/coin-futures-platform-mvp.md](coin-futures-platform-mvp.md)
-- [docs/product/coin-futures-screen-spec.md](coin-futures-screen-spec.md)
+- [docs/product/화면.md](../product/화면.md)
 - [docs/reference/db-schema.md](../reference/db-schema.md)
 - [backend/storage/src/main/resources/db/migration/V3\_\_add_market_history_schema.sql](../../backend/storage/src/main/resources/db/migration/V3__add_market_history_schema.sql)
 - [backend/storage/src/main/resources/db/migration/V34\_\_generalize_completed_market_candles.sql](../../backend/storage/src/main/resources/db/migration/V34__generalize_completed_market_candles.sql)

@@ -44,6 +44,7 @@
 
 - 요청한 범위만 고치고, 의존성은 허락 없이 추가하지 않는다.
 - 구조는 `docs/rules/아키텍처.md`, 잠금은 `docs/rules/트랜잭션.md`를 따른다.
+- 프론트엔드 코드는 `docs/rules/프론트엔드.md`를 따른다.
 - 도메인 규칙은 `docs/domain/도메인모델.md`를 따른다. 없거나 모호하면 추측하지 말고 묻는다.
 - 브랜치, 커밋, PR은 `docs/rules/브랜치와-커밋.md`를 따른다.
 - 끝내기 전에 `cd backend && ./gradlew check`를 통과시킨다.

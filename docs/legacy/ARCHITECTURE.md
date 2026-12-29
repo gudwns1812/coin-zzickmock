@@ -21,7 +21,7 @@ coin-zzickmock/
 ├── frontend/        # 현재 사용자 경험의 중심인 Next.js 앱
 ├── backend/         # Gradle multi-project backend; app/ is the Spring Boot service
 ├── docs/            # 제품 문서, 설계 기준, 계획, 참고 자료
-├── docs/product/frontend.md      # 프론트 작업 기준과 읽기 순서
+├── docs/rules/프론트엔드.md      # 프론트엔드 코드 규칙
 ├── docs/legacy/BACKEND.md       # 백엔드 작업 기준과 읽기 순서
 ├── docs/operations/       # 배포, 서버 구성, 관측성
 ├── README.md        # 저장소 입구와 실행 방법
@@ -174,7 +174,7 @@ Spring Boot 기반 서비스다.
 
 런타임 바깥의 기억 장치다.
 
-- `docs/product/`: 제품 요구사항과 기능 사양
+- `docs/product/`: 화면과 디자인
 - `docs/reference/`: 조사 내용과 외부 참고 자료
 - `docs/operations/`: 배포, 서버 구성, 관측성
 - `docs/reference/`: 생성 산출물

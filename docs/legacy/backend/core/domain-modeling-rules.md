@@ -220,4 +220,4 @@ domain을 concrete class로 쓴다는 말은 아무 데서나 직접 생성하�
 - [testing-and-architecture-lint.md](../architecture/testing-and-architecture-lint.md)
 - [persistence-rules.md](../storage/persistence-rules.md)
 - [exception-rules.md](../errors/exception-rules.md)
-- [coin-futures-platform-mvp.md](../../../product/coin-futures-platform-mvp.md)
+- [화면.md](../../../product/화면.md)

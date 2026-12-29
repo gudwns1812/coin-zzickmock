@@ -3,7 +3,7 @@
 `coin-zzickmock`는 Bitget 선물 시장 데이터를 바탕으로 가상 USDT 선물 거래를 시뮬레이션하는 데스크톱 우선 서비스입니다.
 주문, 포지션, 손익, 청산가, 리워드 흐름을 실제 거래소 주문 전송 없이 프로젝트 내부 규칙으로 처리합니다.
 
-실제 자산 수탁, 실주문 전송, 현금 입출금은 범위에 포함하지 않습니다. 시장 데이터는 Bitget 데이터를 사용할 수 있지만, 주문 체결과 손익 반영은 프로젝트의 모의투자 규칙을 따릅니다.
+실제 자산 수탁, 실주문 전송, 현금 입출금은 범위에 포함하지 않습니다. 트레일링 스탑, 여러 자산을 담보로 쓰는 거래, 거래 대회, 모바일 화면, 커뮤니티의 신고와 차단도 만들지 않습니다. 시장 데이터는 Bitget 데이터를 사용할 수 있지만, 주문 체결과 손익 반영은 프로젝트의 모의투자 규칙을 따릅니다.
 
 - 서비스 URL: [https://coin-zzickmock-frontend.vercel.app](https://coin-zzickmock-frontend.vercel.app)
 
@@ -51,7 +51,7 @@ coin-zzickmock/
 ├── docs/
 │   ├── rules/                 # 항상 지키는 규칙
 │   ├── domain/                # 도메인 모델
-│   ├── product/               # 화면과 사용자 흐름, UI 디자인
+│   ├── product/               # 화면, 디자인
 │   ├── decisions/             # 되돌리기 어려운 결정과 그 이유
 │   ├── reference/             # Bitget API, DB schema
 │   ├── operations/            # 배포, 서버 구성, 관측성

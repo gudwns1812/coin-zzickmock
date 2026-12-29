@@ -16,11 +16,13 @@ import com.tngtech.archunit.core.domain.JavaField;
 import com.tngtech.archunit.core.domain.JavaFieldAccess.AccessType;
 import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.domain.JavaModifier;
+import com.tngtech.archunit.core.domain.JavaType;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
+import coin.coinzzickmock.domain.position.LiquidationPolicy;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Embeddable;
 import jakarta.persistence.Entity;
@@ -32,6 +34,7 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.stream.Stream;
 import org.hibernate.annotations.NaturalId;
 import org.hibernate.proxy.HibernateProxy;
 import org.hibernate.proxy.LazyInitializer;
@@ -81,6 +84,15 @@ class HexagonalArchitectureTest {
         classes().should(notCallMethodsThatChangeOtherAggregates()).check(CLASSES);
     }
 
+    /** 필요한 값만 받는다. 상태를 넘기지 않는 정적 계산은 빌려 쓸 수 있다. */
+    @Test
+    void 엔티티가_아닌_객체는_다른_애그리거트의_엔티티를_받지_않는다() {
+        classes().that().areNotAnnotatedWith(Entity.class)
+                // 평가 가격을 찾는 열쇠로만 Market을 쓴다.
+                .and().doNotBelongToAnyOf(LiquidationPolicy.class)
+                .should(notUseEntitiesOfOtherAggregates()).check(CLASSES);
+    }
+
     @Test
     void 도메인에_setter를_두지_않는다() {
         noMethods().should().haveNameMatching("set[A-Z].*").check(CLASSES);
@@ -118,6 +130,28 @@ class HexagonalArchitectureTest {
                         .filter(access -> !sliceOf(access.getTargetOwner()).equals(sliceOf(caller)))
                         .filter(HexagonalArchitectureTest::changesTarget)
                         .forEach(access -> events.add(SimpleConditionEvent.violated(caller, access.getDescription())));
+            }
+        };
+    }
+
+    private static ArchCondition<JavaClass> notUseEntitiesOfOtherAggregates() {
+        return new ArchCondition<>("not use entities of other aggregates") {
+            @Override
+            public void check(JavaClass user, ConditionEvents events) {
+                Stream<JavaType> declared = Stream.concat(
+                        user.getFields().stream().map(JavaField::getType),
+                        user.getCodeUnits().stream().flatMap(unit ->
+                                Stream.concat(unit.getParameterTypes().stream(), Stream.of(unit.getReturnType()))));
+                Stream<JavaClass> called = user.getCodeUnitAccessesFromSelf().stream()
+                        .filter(access -> access.getTarget().resolveMember()
+                                .filter(member -> !member.getModifiers().contains(JavaModifier.STATIC)).isPresent())
+                        .map(JavaAccess::getTargetOwner);
+
+                Stream.concat(declared.flatMap(type -> type.getAllInvolvedRawTypes().stream()), called)
+                        .filter(type -> type.isAnnotatedWith(Entity.class) && !sliceOf(type).equals(sliceOf(user)))
+                        .distinct()
+                        .forEach(type -> events.add(SimpleConditionEvent.violated(
+                                user, user.getName() + " uses " + type.getName())));
             }
         };
     }

@@ -76,6 +76,18 @@ class PositionTest {
         assertThat(position.getHistory().getCloseResult()).isNull();
     }
 
+    /** 반올림하면 200.20000001이 되어 대기 주문이 증거금으로 묶어 둔 200.2보다 많아진다. */
+    @Test
+    void 진입가를_버림해_늘릴_때_새로_여는_증거금보다_많이_쓰지_않는다() {
+        Position position = PositionFixture.position(
+                market, PositionSide.LONG, MarginMode.CROSS, 1, "1", "100");
+
+        Usdt added = position.increase(quantity("2"), price("100.1"), Usdt.ZERO);
+
+        assertThat(position.getEntryPrice()).isEqualTo(price("100.06666666"));
+        assertThat(added).isEqualTo(usdt("200.19999998"));
+    }
+
     @Test
     void 롱은_오르면_벌고_숏은_내리면_번다() {
         Position longPosition = open(PositionSide.LONG, MarginMode.CROSS, "2", "100");
@@ -170,15 +182,15 @@ class PositionTest {
     }
 
     @Test
-    void 평균_진입가는_소수_8자리에서_반올림한다() {
-        Position roundedUp = open(PositionSide.LONG, MarginMode.CROSS, "1", "100");
-        Position roundedDown = open(PositionSide.LONG, MarginMode.CROSS, "2", "100");
+    void 평균_진입가는_소수_8자리에서_버린다() {
+        Position twoThirds = open(PositionSide.LONG, MarginMode.CROSS, "1", "100");
+        Position oneThird = open(PositionSide.LONG, MarginMode.CROSS, "2", "100");
 
-        roundedUp.increase(quantity("2"), price("101"), usdt("0"));
-        roundedDown.increase(quantity("1"), price("101"), usdt("0"));
+        twoThirds.increase(quantity("2"), price("101"), usdt("0"));
+        oneThird.increase(quantity("1"), price("101"), usdt("0"));
 
-        assertThat(roundedUp.getEntryPrice()).isEqualTo(price("100.66666667"));
-        assertThat(roundedDown.getEntryPrice()).isEqualTo(price("100.33333333"));
+        assertThat(twoThirds.getEntryPrice()).isEqualTo(price("100.66666666"));
+        assertThat(oneThird.getEntryPrice()).isEqualTo(price("100.33333333"));
     }
 
     @Test

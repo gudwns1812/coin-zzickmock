@@ -5,7 +5,6 @@ import coin.coinzzickmock.domain.shared.AbstractEntity;
 import jakarta.persistence.Entity;
 import jakarta.persistence.OneToOne;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.Instant;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -59,14 +58,6 @@ public class Market extends AbstractEntity {
 
     public boolean isMultipleOfQuantityStep(CoinQuantity quantity) {
         return isMultipleOf(quantity.value(), quantityStep.value());
-    }
-
-    /** 계산해서 나온 수량을 단위에 맞게 자르기만 한다. 결과가 최소 주문 수량보다 적을 수 있다. */
-    public CoinQuantity roundDownQuantity(BigDecimal quantity) {
-        Assert.isTrue(quantity.signum() >= 0, "수량은 0 이상이어야 합니다");
-
-        BigDecimal step = quantityStep.value();
-        return new CoinQuantity(quantity.divide(step, 0, RoundingMode.DOWN).multiply(step));
     }
 
     public void validateLeverage(int leverage) {

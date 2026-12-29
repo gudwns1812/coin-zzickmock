@@ -24,7 +24,8 @@ class MarketPropertyTest {
         Market market = marketWithStep(step);
         BigDecimal onStep = step.multiply(BigDecimal.valueOf(units));
 
-        CoinQuantity rounded = market.roundDownQuantity(onStep.add(step.multiply(remainder)));
+        CoinQuantity rounded = CoinQuantity.roundDown(
+                onStep.add(step.multiply(remainder)), market.getQuantityStep());
 
         assertThat(rounded).isEqualTo(new CoinQuantity(onStep));
         assertThatCode(() -> market.validateQuantity(rounded)).doesNotThrowAnyException();

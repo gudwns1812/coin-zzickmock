@@ -4,7 +4,10 @@ import static coin.coinzzickmock.domain.market.CoinAmountFixture.quantity;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
+import java.math.BigDecimal;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class CoinQuantityTest {
     @Test
@@ -31,5 +34,19 @@ class CoinQuantityTest {
         assertThat(quantity("1")).isLessThan(quantity("2"));
         assertThat(CoinQuantity.ZERO.isZero()).isTrue();
         assertThat(quantity("0.00000001").isZero()).isFalse();
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "0.12345, 0.0001, 0.1234", "0.1234, 0.0001, 0.1234", "0.00009, 0.0001, 0",
+            "0, 0.0001, 0", "0.12, 0.05, 0.10"})
+    void 수량을_단위에_맞게_자른다(BigDecimal value, String step, String expected) {
+        assertThat(CoinQuantity.roundDown(value, quantity(step))).isEqualTo(quantity(expected));
+    }
+
+    @Test
+    void 음수_수량은_자를_수_없다() {
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> CoinQuantity.roundDown(new BigDecimal("-0.00001"), quantity("0.0001")));
     }
 }

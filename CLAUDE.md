@@ -34,6 +34,31 @@
 - Java 코드를 쓰기 전에 `write-backend-code` 스킬을 읽는다.
 - 테스트를 쓰기 전에 `write-backend-tests` 스킬을 읽는다.
 
+## 문서 맵
+
+- 지금 하는 일에 맞는 문서만 읽고 따른다. `docs`를 통째로 훑거나 미리 읽지 않는다.
+- (큼) 표시가 있으면 제목을 먼저 검색해 필요한 절만 읽는다.
+- `docs/legacy`는 옛 코드를 고칠 때만 읽고, 새 코드의 근거로 쓰지 않는다.
+
+| 하려는 일 | 읽을 문서 |
+|---|---|
+| 도메인 규칙 확인, 도메인 코드 작성 | `docs/domain/도메인모델.md` (큼) |
+| 새 백엔드의 계층, 포트, 패키지 | `docs/rules/아키텍처.md` |
+| 격리 수준, 잠금 | `docs/rules/트랜잭션.md` |
+| 여러 코드가 함께 지키는 동작(시세 수집과 체결 등) | `docs/specs/`에서 주제에 맞는 파일 |
+| 구조나 기술을 왜 그렇게 정했는지 | `docs/decisions/`에서 주제에 맞는 파일 |
+| 프론트엔드 코드 | `docs/rules/프론트엔드.md` |
+| 화면에 보여 줄 것과 할 수 있는 것 | `docs/product/화면.md` (큼) |
+| 색, 간격, 입력, 모션 | `docs/product/디자인.md` |
+| 테이블과 컬럼 | `docs/reference/db-schema.md` (큼) |
+| Bitget API | `docs/reference/bitget/`에서 해당 API 파일 |
+| 배포, 되돌리기 | `docs/operations/배포.md` |
+| 서버, 통신하는 길, 환경 변수 | `docs/operations/서버-구성.md` |
+| 메트릭, 로그 | `docs/operations/관측성.md` |
+| 브랜치, 커밋, PR | `docs/rules/브랜치와-커밋.md` |
+| 로컬 실행 | `README.md`, 프론트엔드는 `frontend/README.md` |
+| 옛 백엔드 코드(`backend/domain` 밖) | `docs/legacy/BACKEND.md`에서 고칠 모듈의 문서만 |
+
 ## 문서
 
 - 문서 하나는 주제 하나만 다룬다. 주제에 맞지 않으면 그 문서에 적지 않는다.
@@ -45,8 +70,5 @@
 ## 작업
 
 - 요청한 범위만 고치고, 의존성은 허락 없이 추가하지 않는다.
-- 구조는 `docs/rules/아키텍처.md`, 잠금은 `docs/rules/트랜잭션.md`를 따른다.
-- 프론트엔드 코드는 `docs/rules/프론트엔드.md`를 따른다.
-- 도메인 규칙은 `docs/domain/도메인모델.md`를 따른다. 없거나 모호하면 추측하지 말고 묻는다.
-- 브랜치, 커밋, PR은 `docs/rules/브랜치와-커밋.md`를 따른다.
+- 도메인 규칙이 없거나 모호하면 추측하지 말고 묻는다.
 - 끝내기 전에 `cd backend && ./gradlew check`를 통과시킨다.

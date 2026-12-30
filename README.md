@@ -53,6 +53,7 @@ coin-zzickmock/
 │   ├── domain/                # 도메인 모델
 │   ├── product/               # 화면, 디자인
 │   ├── decisions/             # 되돌리기 어려운 결정과 그 이유
+│   ├── specs/                 # 여러 코드가 함께 지키는 확정된 동작
 │   ├── reference/             # Bitget API, DB schema
 │   ├── operations/            # 배포, 서버 구성, 관측성
 │   └── legacy/                # 옛 구조 설명

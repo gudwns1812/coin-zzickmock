@@ -92,8 +92,9 @@ k6-summary.md
 !.codex/prompts/
 !.codex/prompts/**
 
-# Plan for the work in progress
+# Plan and open questions for the work in progress
 /PLAN.md
+/SPEC.md
 
 # UI fuzz evidence
 .fuzz-evidence/

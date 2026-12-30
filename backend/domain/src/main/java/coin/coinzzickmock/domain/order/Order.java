@@ -31,15 +31,11 @@ public class Order extends AbstractEntity {
     @ManyToOne
     private Market market;
 
-    @ManyToOne
-    private @Nullable Position position;
-
     private PositionSide side;
     private OrderPurpose purpose;
-    private OrderType type;
     private OrderStatus status;
 
-    /** 전부 닫는 익절/손절은 발동할 때 정해진다. */
+    /** 전부 닫는 익절/손절에는 없다. 실제로 닫은 수량은 체결에 남는다. */
     private @Nullable CoinQuantity quantity;
 
     private @Nullable CoinPrice limitPrice;
@@ -47,43 +43,41 @@ public class Order extends AbstractEntity {
     private @Nullable Usdt reservedAmount;
 
     private @Nullable Trigger trigger;
-    private @Nullable Execution execution;
+    private @Nullable Cancellation cancellation;
+
     private Instant orderedAt;
 
-    public static Order openMarket(
-            Account account, Market market, PositionSide side, OrderSize size, CoinPrice lastPrice, Instant now) {
-        Order order = open(account, market, side, OrderType.MARKET, now);
-        order.decideOpenQuantity(size, order.openCost(lastPrice, FeeType.TAKER));
-
-        return order;
-    }
-
-    public static Order openLimit(
+    /** 지정가가 없으면 시장가 주문이다. */
+    public static Order open(
             Account account,
             Market market,
             PositionSide side,
-            OrderSize size,
-            CoinPrice limitPrice,
-            CoinPrice lastPrice,
+            CoinQuantity quantity,
+            @Nullable CoinPrice limitPrice,
             Instant now) {
-        Order order = open(account, market, side, OrderType.LIMIT, now);
-        order.applyLimitPrice(limitPrice, now);
+        Assert.state(market.isActive(), "거래가 중지된 시장에서는 포지션을 열 수 없습니다");
+        market.validateQuantity(quantity);
 
-        OpenCost cost = order.isExecutableAt(lastPrice)
-                ? order.openCost(lastPrice, FeeType.TAKER)
-                : order.openCost(limitPrice, FeeType.MAKER);
-        order.decideOpenQuantity(size, cost);
+        Order order = create(account, market, side, OrderPurpose.OPEN, quantity, now);
+        if (limitPrice != null) {
+            order.applyLimitPrice(limitPrice, now);
+        }
 
         return order;
     }
 
-    public static Order closeMarket(Position position, OrderSize size, Instant now) {
-        return close(position, OrderType.MARKET, size, now);
-    }
+    /** 지정가가 없으면 시장가 주문이다. */
+    public static Order close(Position position, OrderSize size, @Nullable CoinPrice limitPrice, Instant now) {
+        CoinQuantity step = position.getMarket().getQuantityStep();
+        CoinQuantity quantity = size.toCloseQuantity(position.getQuantity(), step);
+        position.requireClosable(quantity);
 
-    public static Order closeLimit(Position position, OrderSize size, CoinPrice limitPrice, Instant now) {
-        Order order = close(position, OrderType.LIMIT, size, now);
-        order.applyLimitPrice(limitPrice, now);
+        Order order = create(
+                position.getAccount(), position.getMarket(), position.getSide(),
+                OrderPurpose.CLOSE, quantity, now);
+        if (limitPrice != null) {
+            order.applyLimitPrice(limitPrice, now);
+        }
 
         return order;
     }
@@ -98,25 +92,17 @@ public class Order extends AbstractEntity {
         return closeOnTrigger(position, TriggerType.STOP_LOSS, price, quantity, markPrice, now);
     }
 
+    /** 기다리지 않으므로 만들 때부터 체결된 상태다. */
     public static Order liquidate(Position position, Instant now) {
         CoinQuantity quantity = position.getQuantity();
         position.requireClosable(quantity);
 
-        return createFor(position, OrderPurpose.LIQUIDATION, OrderType.MARKET, quantity, now);
-    }
+        Order order = create(
+                position.getAccount(), position.getMarket(), position.getSide(),
+                OrderPurpose.LIQUIDATION, quantity, now);
+        order.status = OrderStatus.FILLED;
 
-    private static Order open(Account account, Market market, PositionSide side, OrderType type, Instant now) {
-        Assert.state(market.isActive(), "거래가 중지된 시장에서는 포지션을 열 수 없습니다");
-
-        return create(account, market, side, OrderPurpose.OPEN, type, null, now);
-    }
-
-    private static Order close(Position position, OrderType type, OrderSize size, Instant now) {
-        CoinQuantity step = position.getMarket().getQuantityStep();
-        CoinQuantity quantity = size.toCloseQuantity(position.getQuantity(), step);
-        position.requireClosable(quantity);
-
-        return createFor(position, OrderPurpose.CLOSE, type, quantity, now);
+        return order;
     }
 
     private static Order closeOnTrigger(
@@ -129,20 +115,13 @@ public class Order extends AbstractEntity {
         position.requireClosable(quantity == null ? position.getQuantity() : quantity);
         position.getMarket().validatePrice(price);
 
-        Trigger trigger = new Trigger(type, price, quantity == null);
+        Trigger trigger = new Trigger(type, price);
         Assert.isTrue(!trigger.isReached(position.getSide(), markPrice), "이미 도달한 가격으로는 익절/손절을 걸 수 없습니다");
 
-        Order order = createFor(position, OrderPurpose.CLOSE, OrderType.MARKET, quantity, now);
-        order.trigger = trigger;
-
-        return order;
-    }
-
-    private static Order createFor(
-            Position position, OrderPurpose purpose, OrderType type, @Nullable CoinQuantity quantity, Instant now) {
         Order order = create(
-                position.getAccount(), position.getMarket(), position.getSide(), purpose, type, quantity, now);
-        order.position = position;
+                position.getAccount(), position.getMarket(), position.getSide(),
+                OrderPurpose.CLOSE, quantity, now);
+        order.trigger = trigger;
 
         return order;
     }
@@ -152,7 +131,6 @@ public class Order extends AbstractEntity {
             Market market,
             PositionSide side,
             OrderPurpose purpose,
-            OrderType type,
             @Nullable CoinQuantity quantity,
             Instant now) {
         Order order = new Order();
@@ -160,7 +138,6 @@ public class Order extends AbstractEntity {
         order.market = market;
         order.side = Objects.requireNonNull(side);
         order.purpose = purpose;
-        order.type = type;
         order.status = OrderStatus.PENDING;
         order.quantity = quantity;
         order.orderedAt = Objects.requireNonNull(now);
@@ -172,87 +149,64 @@ public class Order extends AbstractEntity {
         if (trigger != null) {
             return false;
         }
-        if (limitPrice == null) {
-            return true;
-        }
 
-        int compared = price.value().compareTo(limitPrice.value());
-
-        return isBuy() ? compared <= 0 : compared >= 0;
+        return limitPrice == null || purpose.isExecutable(side, limitPrice, price);
     }
 
     public boolean isTriggeredAt(CoinPrice markPrice) {
         return trigger != null && trigger.isReached(side, markPrice);
     }
 
-    public Usdt reserve() {
+    public void reserve(Usdt amount) {
         requirePending();
         Assert.state(isOpening() && limitPrice != null, "여는 지정가 주문만 돈을 묶습니다");
         Assert.state(reservedAmount == null, "이미 돈을 묶은 주문입니다");
-
-        Usdt amount = openCost(limitPrice, FeeType.MAKER).of(quantity);
+        Assert.isTrue(amount.isPositive(), "묶을 돈은 0보다 커야 합니다");
 
         this.reservedAmount = amount;
-
-        return amount;
     }
 
-    public void fillNow(CoinPrice price, Instant now) {
+    public void fillNow(CoinPrice lastPrice) {
         requirePending();
         Assert.state(reservedAmount == null, "돈을 묶고 기다리는 주문은 fillWaiting으로 체결합니다");
-        Assert.state(isExecutableAt(price), "이 가격에는 체결할 수 없습니다");
+        Assert.state(isExecutableAt(lastPrice), "이 가격에는 체결할 수 없습니다");
 
-        fill(price, FeeType.TAKER, now);
+        this.status = OrderStatus.FILLED;
     }
 
-    public Optional<Usdt> fillWaiting(CoinPrice tradePrice, Instant tradedAt, Instant now) {
+    public Optional<Usdt> fillWaiting(CoinPrice tradePrice, Instant tradedAt) {
         requirePending();
         Assert.state(limitPrice != null, "지정가 주문이 아닙니다");
         Assert.state(!isOpening() || reservedAmount != null, "돈을 묶지 않은 여는 주문입니다");
         Assert.state(tradedAt.isAfter(limitPriceSetAt), "지정가를 정하기 전에 일어난 체결입니다");
         Assert.state(isExecutableAt(tradePrice), "이 가격에는 체결할 수 없습니다");
 
-        fill(limitPrice, FeeType.MAKER, now);
+        this.status = OrderStatus.FILLED;
 
         return release();
     }
 
-    public void fillTriggered(CoinPrice markPrice, CoinPrice price, Instant now) {
+    public void fillTriggered(CoinPrice markPrice) {
         requirePending();
         Assert.state(isTriggeredAt(markPrice), "아직 발동하지 않은 주문입니다");
-        Assert.state(position.isOpen(), "이미 닫힌 포지션입니다");
 
-        CoinQuantity held = position.getQuantity();
-        if (quantity == null || quantity.compareTo(held) > 0) {
-            this.quantity = held;
-        }
-
-        fill(price, FeeType.TAKER, now);
-    }
-
-    public void linkPosition(Position position) {
-        Assert.state(isOpening() && status == OrderStatus.FILLED, "체결된 여는 주문에만 포지션을 연결할 수 있습니다");
-        Assert.state(this.position == null, "이미 포지션이 연결된 주문입니다");
-        Assert.isTrue(position.getAccount().equals(account) && position.getMarket().equals(market)
-                && position.getSide() == side, "이 주문으로 연 포지션이 아닙니다");
-
-        this.position = position;
+        this.status = OrderStatus.FILLED;
     }
 
     /** 그다음은 새로 넣은 주문처럼 fillNow나 reserve를 부른다. */
     public Optional<Usdt> changeLimitPrice(CoinPrice price, Instant now) {
         requirePending();
-        Assert.state(type == OrderType.LIMIT, "지정가 주문만 가격을 바꿀 수 있습니다");
+        Assert.state(limitPrice != null, "지정가 주문만 가격을 바꿀 수 있습니다");
 
         applyLimitPrice(price, now);
 
         return release();
     }
 
-    public Optional<Usdt> cancel() {
+    public Optional<Usdt> cancel(CancelReason reason, Instant now) {
         requirePending();
-        Assert.state(purpose != OrderPurpose.LIQUIDATION, "청산 주문은 취소할 수 없습니다");
 
+        this.cancellation = new Cancellation(reason, now);
         this.status = OrderStatus.CANCELLED;
 
         return release();
@@ -268,7 +222,7 @@ public class Order extends AbstractEntity {
             return trigger.type() == TriggerType.TAKE_PROFIT ? CloseReason.TAKE_PROFIT : CloseReason.STOP_LOSS;
         }
 
-        return type == OrderType.LIMIT ? CloseReason.LIMIT_CLOSE : CloseReason.MANUAL;
+        return limitPrice != null ? CloseReason.LIMIT_CLOSE : CloseReason.MANUAL;
     }
 
     public boolean isPending() {
@@ -279,11 +233,6 @@ public class Order extends AbstractEntity {
         return purpose == OrderPurpose.OPEN;
     }
 
-    private void fill(CoinPrice price, FeeType feeType, Instant now) {
-        this.execution = Execution.of(price, quantity, feeType, now);
-        this.status = OrderStatus.FILLED;
-    }
-
     private Optional<Usdt> release() {
         Optional<Usdt> released = Optional.ofNullable(reservedAmount);
         this.reservedAmount = null;
@@ -291,26 +240,11 @@ public class Order extends AbstractEntity {
         return released;
     }
 
-    private OpenCost openCost(CoinPrice price, FeeType feeType) {
-        return new OpenCost(price, account.tradingSettingOf(market).getLeverage(), feeType);
-    }
-
-    private void decideOpenQuantity(OrderSize size, OpenCost cost) {
-        CoinQuantity decided = size.toOpenQuantity(account.availableBalance(), cost, market.getQuantityStep());
-        market.validateQuantity(decided);
-
-        this.quantity = decided;
-    }
-
     private void applyLimitPrice(CoinPrice price, Instant now) {
         market.validatePrice(price);
 
         this.limitPrice = price;
         this.limitPriceSetAt = Objects.requireNonNull(now);
-    }
-
-    private boolean isBuy() {
-        return isOpening() == (side == PositionSide.LONG);
     }
 
     private void requirePending() {

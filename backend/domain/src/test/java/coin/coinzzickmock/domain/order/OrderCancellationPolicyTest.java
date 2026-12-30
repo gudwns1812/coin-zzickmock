@@ -57,7 +57,7 @@ class OrderCancellationPolicyTest {
     @Test
     void 익절과_취소된_주문과_여는_주문은_합계에_넣지_않는다() {
         Order cancelled = close("1", 1);
-        cancelled.cancel();
+        cancelled.cancel(CancelReason.MANUAL, WEDNESDAY);
         Order kept = close("1", 5);
 
         assertThat(policy.findExcessCloseOrders(
@@ -114,7 +114,7 @@ class OrderCancellationPolicyTest {
     }
 
     private Order close(String quantity, int seconds) {
-        return Order.closeLimit(position, size(quantity), price("100"), WEDNESDAY.plusSeconds(seconds));
+        return Order.close(position, size(quantity), price("100"), WEDNESDAY.plusSeconds(seconds));
     }
 
     private Order takeProfit() {
@@ -122,10 +122,9 @@ class OrderCancellationPolicyTest {
     }
 
     private Order open(int seconds) {
-        Order order = Order.openLimit(
-                account, market,
-                        PositionSide.LONG, size("1"), price("100"), price("100"), WEDNESDAY.plusSeconds(seconds));
-        order.reserve();
+        Order order = Order.open(
+                account, market, PositionSide.LONG, quantity("1"), price("100"), WEDNESDAY.plusSeconds(seconds));
+        order.reserve(usdt("10.015"));
         return order;
     }
 

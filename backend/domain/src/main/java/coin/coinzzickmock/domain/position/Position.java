@@ -97,19 +97,24 @@ public class Position extends AbstractEntity {
         return margin().minus(before);
     }
 
+    /** 이 수량을 이 가격에 닫으면 확정될 손익. 격리는 돌려받을 증거금보다 많이 잃지 않는다. */
+    public Usdt closingPnl(CoinQuantity quantity, CoinPrice price) {
+        requireClosable(quantity);
+
+        return limitLoss(pnlOf(quantity, price), returnedMarginOf(quantity));
+    }
+
     /** 직접 닫기, 익절/손절, 청산에 모두 쓴다. 남은 수량이 최소 주문 수량보다 적어도 닫을 수 있다. */
     public CloseSettlement reduce(
             CoinQuantity quantity, CoinPrice price, Usdt fee, CloseReason reason, Instant now) {
-        requireClosable(quantity);
         fee.requireNotNegative();
         Objects.requireNonNull(reason);
         Objects.requireNonNull(now);
 
-        Usdt before = margin();
-        this.quantity = this.quantity.minus(quantity);
-        Usdt returnedMargin = before.minus(margin());
+        Usdt pnl = closingPnl(quantity, price);
+        Usdt returnedMargin = returnedMarginOf(quantity);
 
-        Usdt pnl = limitLoss(pnlOf(quantity, price), returnedMargin);
+        this.quantity = this.quantity.minus(quantity);
         this.closedQuantity = closedQuantity.plus(quantity);
         this.realizedPnl = realizedPnl.plus(pnl);
         history.addClose(price, quantity, fee);
@@ -169,6 +174,10 @@ public class Position extends AbstractEntity {
     private void close(CloseReason reason, Instant now) {
         this.status = PositionStatus.CLOSED;
         history.finish(realizedPnl, closedQuantity, marginOf(closedQuantity, leverage), reason, now);
+    }
+
+    private Usdt returnedMarginOf(CoinQuantity quantity) {
+        return margin().minus(marginOf(this.quantity.minus(quantity), leverage));
     }
 
     /** 격리는 맡긴 증거금까지만 잃는다. 교차는 잔고까지 잃을 수 있고, 그 한도는 계좌가 지킨다. */

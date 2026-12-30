@@ -6,7 +6,7 @@ import jakarta.persistence.Embeddable;
 import java.util.Objects;
 
 @Embeddable
-public record Trigger(TriggerType type, CoinPrice price, boolean closeAll) {
+public record Trigger(TriggerType type, CoinPrice price) {
     public Trigger {
         Objects.requireNonNull(type);
         Objects.requireNonNull(price);

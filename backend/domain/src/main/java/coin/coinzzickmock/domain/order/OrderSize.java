@@ -23,7 +23,7 @@ public record OrderSize(@Nullable CoinQuantity quantity, @Nullable Integer perce
         return new OrderSize(null, percent);
     }
 
-    CoinQuantity toOpenQuantity(Usdt availableBalance, OpenCost cost, CoinQuantity step) {
+    public CoinQuantity toOpenQuantity(Usdt availableBalance, OpenCost cost, CoinQuantity step) {
         if (quantity != null) {
             return quantity;
         }

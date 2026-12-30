@@ -16,6 +16,7 @@ import coin.coinzzickmock.domain.account.Refill;
 import coin.coinzzickmock.domain.account.TradingSetting;
 import coin.coinzzickmock.domain.coin.Coin;
 import coin.coinzzickmock.domain.coin.CoinFixture;
+import coin.coinzzickmock.domain.execution.Execution;
 import coin.coinzzickmock.domain.market.CoinQuantity;
 import coin.coinzzickmock.domain.market.FundingSchedule;
 import coin.coinzzickmock.domain.market.Market;
@@ -27,12 +28,12 @@ import coin.coinzzickmock.domain.member.MemberFixture;
 import coin.coinzzickmock.domain.member.MemberRegisterInfo;
 import coin.coinzzickmock.domain.member.PasswordCredential;
 import coin.coinzzickmock.domain.member.PasswordEncoder;
-import coin.coinzzickmock.domain.order.Execution;
+import coin.coinzzickmock.domain.order.CancelReason;
+import coin.coinzzickmock.domain.order.Cancellation;
 import coin.coinzzickmock.domain.order.FeeType;
 import coin.coinzzickmock.domain.order.Order;
 import coin.coinzzickmock.domain.order.OrderPurpose;
 import coin.coinzzickmock.domain.order.OrderStatus;
-import coin.coinzzickmock.domain.order.OrderType;
 import coin.coinzzickmock.domain.order.Trigger;
 import coin.coinzzickmock.domain.order.TriggerType;
 import coin.coinzzickmock.domain.position.CloseReason;
@@ -75,7 +76,7 @@ class EntityMappingTest {
         factory = new HibernatePersistenceConfiguration("domain")
                 .managedClasses(Coin.class, Market.class, Member.class, GoogleIdentity.class, PasswordCredential.class,
                         Account.class, Refill.class, TradingSetting.class, BalanceChange.class,
-                        Position.class, PositionHistory.class, Order.class)
+                        Position.class, PositionHistory.class, Order.class, Execution.class)
                 .mappingFiles("META-INF/orm.xml")
                 .jdbcUrl("jdbc:h2:mem:domain;MODE=MySQL")
                 .schemaToolingAction(Action.CREATE_DROP)
@@ -409,9 +410,9 @@ class EntityMappingTest {
     @Test
     void 대기하는_지정가_주문을_저장하고_다시_읽으면_값이_같다() {
         String huge = "99999999999999999999.99999999";
-        Order order = Order.openLimit(persistAccount(), persistMarket(), PositionSide.SHORT,
-                size("0.0003"), price("100.1"), price("100"), NOW);
-        order.reserve();
+        Order order = Order.open(persistAccount(), persistMarket(), PositionSide.SHORT,
+                quantity("0.0003"), price("100.1"), NOW);
+        order.reserve(usdt("1"));
         order.changeLimitPrice(price("100.2"), NOW.plusSeconds(1));
         Map<String, Object> columns = Map.of("quantity", quantity(huge), "limitPrice", price(huge),
                 "reservedAmount", usdt(huge));
@@ -425,51 +426,154 @@ class EntityMappingTest {
                     assertThat(ReflectionTestUtils.getField(loaded, field)).as(field).isEqualTo(value));
             assertThat(loaded.getAccount()).isEqualTo(order.getAccount());
             assertThat(loaded.getMarket()).isEqualTo(order.getMarket());
-            assertThat(loaded.getPosition()).isNull();
             assertThat(loaded.getLimitPriceSetAt()).isEqualTo(NOW.plusSeconds(1));
             assertThat(loaded.getOrderedAt()).isEqualTo(NOW);
-            assertThat(loaded.getTrigger()).isNull();
-            assertThat(loaded.getExecution()).isNull();
             assertThat((Object[]) em.createNativeQuery(
-                    "select side, purpose, type, status from orders", Object[].class).getSingleResult())
-                    .containsExactly("SHORT", "OPEN", "LIMIT", "PENDING");
+                    "select side, purpose, status from orders", Object[].class).getSingleResult())
+                    .containsExactly("SHORT", "OPEN", "PENDING");
         });
     }
 
     @Test
-    void 익절_주문은_수량_없이_저장하고_체결_결과를_남긴다() {
+    void 전부_닫는_익절은_수량_없이_저장하고_체결에_닫은_수량을_남긴다() {
         String huge = "99999999999999999999.99999999";
         Position position = persistPosition();
         Order order = Order.takeProfit(position, price("90"), null, price("100"), NOW);
-        ReflectionTestUtils.setField(order, "trigger", new Trigger(TriggerType.TAKE_PROFIT, price(huge), true));
+        ReflectionTestUtils.setField(order, "trigger", new Trigger(TriggerType.TAKE_PROFIT, price(huge)));
         factory.runInTransaction(em -> em.persist(order));
 
-        Execution execution = new Execution(price(huge), usdt(huge), FeeType.TAKER, NOW);
         factory.runInTransaction(em -> {
             Order loaded = em.find(Order.class, order.getId());
 
             assertThat(loaded.getQuantity()).isNull();
             assertThat(loaded.getLimitPrice()).isNull();
             assertThat(loaded.getReservedAmount()).isNull();
-            assertThat(loaded.getPosition()).isEqualTo(position);
-            assertThat(loaded.getTrigger()).isEqualTo(new Trigger(TriggerType.TAKE_PROFIT, price(huge), true));
+            assertThat(loaded.getTrigger()).isEqualTo(new Trigger(TriggerType.TAKE_PROFIT, price(huge)));
             assertThat(loaded.getPurpose()).isEqualTo(OrderPurpose.CLOSE);
-            assertThat(loaded.getType()).isEqualTo(OrderType.MARKET);
 
-            loaded.fillTriggered(price("1"), price("1"), NOW);
-            ReflectionTestUtils.setField(loaded, "execution", execution);
+            loaded.fillTriggered(price("1"));
+            em.persist(Execution.ofImmediate(loaded, em.find(Position.class, position.getId()), price("1"), NOW));
         });
 
         factory.runInTransaction(em -> {
             Order loaded = em.find(Order.class, order.getId());
 
             assertThat(loaded.getStatus()).isEqualTo(OrderStatus.FILLED);
-            assertThat(loaded.getQuantity()).isEqualTo(quantity("0.0003"));
-            assertThat(loaded.getExecution()).isEqualTo(execution);
-            assertThat((Object[]) em.createNativeQuery(
-                    "select trigger_type, fee_type from orders", Object[].class).getSingleResult())
-                    .containsExactly("TAKE_PROFIT", "TAKER");
+            assertThat(loaded.getQuantity()).isNull();
+            Execution execution = em.createQuery("select e from Execution e", Execution.class).getSingleResult();
+            assertThat(execution.getOrder()).isEqualTo(order);
+            assertThat(execution.getQuantity()).isEqualTo(quantity("0.0003"));
         });
+    }
+
+    @Test
+    void 발동_조건과_취소가_없는_주문은_다른_테이블에_행을_남기지_않는다() {
+        Order order = Order.open(
+                persistAccount(), persistMarket(), PositionSide.LONG, quantity("0.0003"), null, NOW);
+        factory.runInTransaction(em -> em.persist(order));
+
+        factory.runInTransaction(em -> em.find(Order.class, order.getId()).fillNow(price("100")));
+
+        factory.runInTransaction(em -> {
+            Order loaded = em.find(Order.class, order.getId());
+
+            assertThat(loaded.getStatus()).isEqualTo(OrderStatus.FILLED);
+            assertThat(loaded.getTrigger()).isNull();
+            assertThat(loaded.getCancellation()).isNull();
+            assertThat(strings(em, "select order_id from order_triggers")).isEmpty();
+            assertThat(strings(em, "select order_id from order_cancellations")).isEmpty();
+        });
+    }
+
+    @Test
+    void 익절을_걸고_취소하면_발동_조건과_취소가_한_행씩_남는다() {
+        Order order = Order.takeProfit(persistPosition(), price("90"), quantity("0.0002"), price("100"), NOW);
+        factory.runInTransaction(em -> em.persist(order));
+
+        factory.runInTransaction(em ->
+                em.find(Order.class, order.getId()).cancel(CancelReason.CLOSE_QUANTITY_EXCEEDED, NOW.plusSeconds(1)));
+
+        factory.runInTransaction(em -> {
+            Order loaded = em.find(Order.class, order.getId());
+            String id = String.valueOf(order.getId());
+
+            assertThat(loaded.getStatus()).isEqualTo(OrderStatus.CANCELLED);
+            assertThat(loaded.getQuantity()).isEqualTo(quantity("0.0002"));
+            assertThat(loaded.getTrigger()).isEqualTo(new Trigger(TriggerType.TAKE_PROFIT, price("90")));
+            assertThat(loaded.getCancellation())
+                    .isEqualTo(new Cancellation(CancelReason.CLOSE_QUANTITY_EXCEEDED, NOW.plusSeconds(1)));
+            assertThat(strings(em, "select concat(order_id, ' ', type) from order_triggers"))
+                    .containsExactly(id + " TAKE_PROFIT");
+            assertThat(strings(em, "select concat(order_id, ' ', reason) from order_cancellations"))
+                    .containsExactly(id + " CLOSE_QUANTITY_EXCEEDED");
+        });
+    }
+
+    @Test
+    void 체결을_저장하고_다시_읽으면_값이_같다() {
+        String huge = "99999999999999999999.99999999";
+        Map<String, Object> columns = Map.of(
+                "quantity", quantity(huge), "price", price(huge), "fee", usdt(huge), "pnl", usdt("-" + huge));
+        Execution execution = execution(persistPosition());
+        columns.forEach((field, value) -> ReflectionTestUtils.setField(execution, field, value));
+        persistExecution(execution);
+
+        factory.runInTransaction(em -> {
+            Execution loaded = em.find(Execution.class, execution.getId());
+
+            assertThat(columns).allSatisfy((field, value) ->
+                    assertThat(ReflectionTestUtils.getField(loaded, field)).as(field).isEqualTo(value));
+            assertThat(loaded.getOrder()).isEqualTo(execution.getOrder());
+            assertThat(loaded.getPosition()).isEqualTo(execution.getPosition());
+            assertThat(loaded.getExecutedAt()).isEqualTo(NOW);
+            assertThat(strings(em, "select fee_type from executions")).containsExactly("TAKER");
+        });
+    }
+
+    @Test
+    void 한_번_쓴_체결은_값을_바꿔도_DB에서_바뀌지_않는다() {
+        Position position = persistPosition();
+        Execution execution = execution(position);
+        Order other = Order.close(position, size("0.0003"), null, NOW);
+        persistExecution(execution);
+        Position otherPosition = Position.open(position.getAccount(), position.getMarket(), PositionSide.LONG,
+                quantity("0.0003"), price("100"), Usdt.ZERO, NOW);
+        factory.runInTransaction(em -> {
+            em.persist(other);
+            em.persist(otherPosition);
+        });
+        String sql = "select * from executions";
+        Object[] before = factory.callInTransaction(em -> (Object[]) em.createNativeQuery(sql, Object[].class)
+                .getSingleResult());
+
+        factory.runInTransaction(em -> {
+            Execution loaded = em.find(Execution.class, execution.getId());
+            Map.of("order", em.find(Order.class, other.getId()),
+                    "position", em.find(Position.class, otherPosition.getId()),
+                    "quantity", quantity("1"), "price", price("2"),
+                    "fee", usdt("1"), "feeType", FeeType.MAKER, "pnl", usdt("1"), "executedAt", Instant.EPOCH)
+                    .forEach((field, value) -> ReflectionTestUtils.setField(loaded, field, value));
+        });
+
+        factory.runInTransaction(em -> assertThat((Object[]) em.createNativeQuery(sql, Object[].class)
+                .getSingleResult()).containsExactly(before));
+    }
+
+    @Test
+    void 한_주문에_체결을_두_개_저장할_수_없다() {
+        Execution first = execution(persistPosition());
+        Execution second = Execution.ofImmediate(first.getOrder(), first.getPosition(), price("1"), NOW);
+        persistExecution(first);
+
+        assertDuplicate(second);
+    }
+
+    @Test
+    void 포지션_없는_체결은_저장할_수_없다() {
+        Execution execution = execution(persistPosition());
+        ReflectionTestUtils.setField(execution, "position", null);
+
+        assertThatThrownBy(() -> persistExecution(execution)).hasStackTraceContaining("Execution.position");
     }
 
     @Test
@@ -496,20 +600,18 @@ class EntityMappingTest {
                 assertThat(em.find(Member.class, member.getId()).getNickname()).isEqualTo(info.nickname()));
     }
 
-    /** orm.xml에서 nullable="false"를 빠뜨리면 여기에 나타난다. */
+    /** orm.xml에서 nullable="false"를 빠뜨리면 여기에 나타난다. HTE_로 시작하는 것은 Hibernate의 임시 테이블이다. */
     @Test
     void 비워_둘_수_있는_열은_정해진_것뿐이다() {
         factory.runInTransaction(em -> assertThat(strings(em, """
                 select lower(concat(table_name, '.', column_name)) from information_schema.columns
-                where table_schema = 'PUBLIC' and is_nullable = 'YES'"""))
+                where table_schema = 'PUBLIC' and is_nullable = 'YES' and table_name not like 'HTE%'"""))
                 .containsExactlyInAnyOrder("members.withdrawn_at", "members.google_identity_id",
                         "members.password_credential_id", "balance_changes.order_id",
                         "position_histories.closed_at", "position_histories.average_exit_price",
                         "position_histories.net_pnl", "position_histories.roi", "position_histories.close_reason",
-                        "orders.position_id", "orders.quantity", "orders.limit_price", "orders.limit_price_set_at",
-                        "orders.reserved_amount", "orders.trigger_type", "orders.trigger_price",
-                        "orders.trigger_close_all", "orders.execution_price", "orders.fee", "orders.fee_type",
-                        "orders.executed_at"));
+                        "orders.quantity", "orders.limit_price", "orders.limit_price_set_at",
+                        "orders.reserved_amount", "executions.pnl"));
     }
 
     @Test
@@ -550,6 +652,19 @@ class EntityMappingTest {
             em.persist(market);
         });
         return market;
+    }
+
+    private static Execution execution(Position position) {
+        Order order = Order.close(position, size("0.0003"), null, NOW);
+        order.fillNow(price("1"));
+        return Execution.ofImmediate(order, position, price("1"), NOW);
+    }
+
+    private void persistExecution(Execution execution) {
+        factory.runInTransaction(em -> {
+            em.persist(execution.getOrder());
+            em.persist(execution);
+        });
     }
 
     private Position persistPosition() {

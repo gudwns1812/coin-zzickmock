@@ -332,6 +332,13 @@
 
     <entity class="coin.coinzzickmock.domain.order.Order">
         <table name="orders"/>
+        <!-- owned와 optional은 표준에 없는 Hibernate 속성이다. owned를 빼면 오류 없이 저장되지 않는다 -->
+        <secondary-table name="order_triggers" optional="true" owned="true">
+            <primary-key-join-column name="order_id"/>
+        </secondary-table>
+        <secondary-table name="order_cancellations" optional="true" owned="true">
+            <primary-key-join-column name="order_id"/>
+        </secondary-table>
         <attributes>
             <basic name="side">
                 <column name="side" nullable="false" length="20"/>
@@ -339,10 +346,6 @@
             </basic>
             <basic name="purpose">
                 <column name="purpose" nullable="false" length="20"/>
-                <enumerated>STRING</enumerated>
-            </basic>
-            <basic name="type">
-                <column name="type" nullable="false" length="20"/>
                 <enumerated>STRING</enumerated>
             </basic>
             <basic name="status">
@@ -361,9 +364,6 @@
             <many-to-one name="market" fetch="LAZY" optional="false">
                 <join-column name="market_id" nullable="false"/>
             </many-to-one>
-            <many-to-one name="position" fetch="LAZY">
-                <join-column name="position_id"/>
-            </many-to-one>
             <embedded name="quantity">
                 <attribute-override name="value">
                     <column name="quantity" precision="28" scale="8"/>
@@ -380,7 +380,47 @@
                 </attribute-override>
             </embedded>
             <embedded name="trigger"/>
-            <embedded name="execution"/>
+            <embedded name="cancellation"/>
+        </attributes>
+    </entity>
+
+    <!-- 한 번 쓴 체결은 고치지 않는다 -->
+    <entity class="coin.coinzzickmock.domain.execution.Execution">
+        <table name="executions"/>
+        <attributes>
+            <basic name="feeType">
+                <column name="fee_type" nullable="false" length="20" updatable="false"/>
+                <enumerated>STRING</enumerated>
+            </basic>
+            <basic name="executedAt">
+                <column name="executed_at" nullable="false" updatable="false"/>
+            </basic>
+            <one-to-one name="order" fetch="LAZY" optional="false">
+                <join-column name="order_id" nullable="false" unique="true" updatable="false"/>
+            </one-to-one>
+            <many-to-one name="position" fetch="LAZY" optional="false">
+                <join-column name="position_id" nullable="false" updatable="false"/>
+            </many-to-one>
+            <embedded name="quantity">
+                <attribute-override name="value">
+                    <column name="quantity" nullable="false" precision="28" scale="8" updatable="false"/>
+                </attribute-override>
+            </embedded>
+            <embedded name="price">
+                <attribute-override name="value.amount">
+                    <column name="price" nullable="false" precision="28" scale="8" updatable="false"/>
+                </attribute-override>
+            </embedded>
+            <embedded name="fee">
+                <attribute-override name="amount">
+                    <column name="fee" nullable="false" precision="28" scale="8" updatable="false"/>
+                </attribute-override>
+            </embedded>
+            <embedded name="pnl">
+                <attribute-override name="amount">
+                    <column name="pnl" precision="28" scale="8" updatable="false"/>
+                </attribute-override>
+            </embedded>
         </attributes>
     </entity>
 
@@ -424,39 +464,26 @@
     <embeddable class="coin.coinzzickmock.domain.order.Trigger">
         <attributes>
             <basic name="type">
-                <column name="trigger_type" length="20"/>
+                <column name="type" table="order_triggers" nullable="false" length="20"/>
                 <enumerated>STRING</enumerated>
-            </basic>
-            <basic name="closeAll">
-                <column name="trigger_close_all"/>
             </basic>
             <embedded name="price">
                 <attribute-override name="value.amount">
-                    <column name="trigger_price" precision="28" scale="8"/>
+                    <column name="price" table="order_triggers" nullable="false" precision="28" scale="8"/>
                 </attribute-override>
             </embedded>
         </attributes>
     </embeddable>
 
-    <embeddable class="coin.coinzzickmock.domain.order.Execution">
+    <embeddable class="coin.coinzzickmock.domain.order.Cancellation">
         <attributes>
-            <basic name="feeType">
-                <column name="fee_type" length="20"/>
+            <basic name="reason">
+                <column name="reason" table="order_cancellations" nullable="false" length="30"/>
                 <enumerated>STRING</enumerated>
             </basic>
-            <basic name="executedAt">
-                <column name="executed_at"/>
+            <basic name="cancelledAt">
+                <column name="cancelled_at" table="order_cancellations" nullable="false"/>
             </basic>
-            <embedded name="price">
-                <attribute-override name="value.amount">
-                    <column name="execution_price" precision="28" scale="8"/>
-                </attribute-override>
-            </embedded>
-            <embedded name="fee">
-                <attribute-override name="amount">
-                    <column name="fee" precision="28" scale="8"/>
-                </attribute-override>
-            </embedded>
         </attributes>
     </embeddable>
 </entity-mappings>

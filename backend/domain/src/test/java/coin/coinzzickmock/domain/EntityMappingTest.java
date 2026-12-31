@@ -41,6 +41,11 @@ import coin.coinzzickmock.domain.position.CloseResult;
 import coin.coinzzickmock.domain.position.Position;
 import coin.coinzzickmock.domain.position.PositionHistory;
 import coin.coinzzickmock.domain.position.PositionSide;
+import coin.coinzzickmock.domain.post.Post;
+import coin.coinzzickmock.domain.post.PostCategory;
+import coin.coinzzickmock.domain.post.PostContentFixture;
+import coin.coinzzickmock.domain.post.PostFixture;
+import coin.coinzzickmock.domain.post.PostLike;
 import coin.coinzzickmock.domain.shared.Email;
 import coin.coinzzickmock.domain.shared.Usdt;
 import jakarta.persistence.EntityManager;
@@ -50,6 +55,7 @@ import java.sql.SQLIntegrityConstraintViolationException;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -76,7 +82,8 @@ class EntityMappingTest {
         factory = new HibernatePersistenceConfiguration("domain")
                 .managedClasses(Coin.class, Market.class, Member.class, GoogleIdentity.class, PasswordCredential.class,
                         Account.class, Refill.class, TradingSetting.class, BalanceChange.class,
-                        Position.class, PositionHistory.class, Order.class, Execution.class)
+                        Position.class, PositionHistory.class, Order.class, Execution.class,
+                        Post.class, PostLike.class)
                 .mappingFiles("META-INF/orm.xml")
                 .jdbcUrl("jdbc:h2:mem:domain;MODE=MySQL")
                 .schemaToolingAction(Action.CREATE_DROP)
@@ -600,6 +607,96 @@ class EntityMappingTest {
                 assertThat(em.find(Member.class, member.getId()).getNickname()).isEqualTo(info.nickname()));
     }
 
+    @Test
+    void 글을_저장하고_다시_읽으면_값이_같다() {
+        Post post = persistPost();
+        factory.runInTransaction(em -> em.find(Post.class, post.getId()).delete(
+                em.find(Member.class, post.getAuthor().getId()), NOW.plusSeconds(1)));
+
+        factory.runInTransaction(em -> {
+            Post loaded = em.find(Post.class, post.getId());
+
+            assertThat(loaded.getAuthor()).isEqualTo(post.getAuthor());
+            assertThat(loaded.getCategory()).isEqualTo(PostCategory.CHAT);
+            assertThat(loaded.getTitle()).isEqualTo(post.getTitle());
+            assertThat(loaded.getContent()).isEqualTo(post.getContent());
+            assertThat(loaded.getViewCount()).isZero();
+            assertThat(loaded.getCreatedAt()).isEqualTo(post.getCreatedAt());
+            assertThat(loaded.getDeletedAt()).isEqualTo(NOW.plusSeconds(1));
+        });
+    }
+
+    @Test
+    void 가장_큰_본문과_가장_긴_제목을_저장할_수_있다() {
+        PostContentFixture content = PostContentFixture.ofDocument("가".repeat(87_381) + "a",
+                PostContentFixture.document(PostContentFixture.text("글")));
+        Post post = Post.write(persistMember(), PostCategory.CHAT, "가".repeat(200),
+                content.json(), content.reader(), NOW);
+        factory.runInTransaction(em -> em.persist(post));
+
+        factory.runInTransaction(em ->
+                assertThat(em.find(Post.class, post.getId()).getContent().json()).isEqualTo(content.json()));
+    }
+
+    /** H2의 text에는 크기 제한이 없어, 저장해 보는 것으로는 MySQL의 64KB 제한을 알 수 없다. */
+    @Test
+    void 글_본문은_64KB를_넘을_수_있는_열에_저장한다() {
+        List<String> definitions = new ArrayList<>();
+        factory.unwrap(SessionFactoryImplementor.class).getMappingMetamodel().getEntityDescriptor(Post.class)
+                .forEachSelectable((index, column) -> {
+                    if (column.getSelectionExpression().equals("content")) {
+                        definitions.add(column.getColumnDefinition());
+                    }
+                });
+
+        assertThat(definitions).containsExactly("mediumtext");
+    }
+
+    @Test
+    void 글을_고쳐_저장해도_그사이_오른_조회수를_덮어쓰지_않는다() {
+        Post post = persistPost();
+        PostContentFixture content = PostContentFixture.content(PostContentFixture.text("고친 글"));
+
+        factory.runInTransaction(em -> {
+            Post loaded = em.find(Post.class, post.getId());
+            em.createNativeQuery("update posts set view_count = view_count + 1").executeUpdate();
+            loaded.edit(loaded.getAuthor(), PostCategory.CHART_ANALYSIS, "새 제목", content.json(), content.reader());
+        });
+
+        factory.runInTransaction(em -> {
+            Post loaded = em.find(Post.class, post.getId());
+            assertThat(loaded.getTitle()).isEqualTo("새 제목");
+            assertThat(loaded.getCategory()).isEqualTo(PostCategory.CHART_ANALYSIS);
+            assertThat(loaded.getContent().json()).isEqualTo(content.json());
+            assertThat(loaded.getViewCount()).isEqualTo(1);
+        });
+    }
+
+    @Test
+    void 좋아요는_한_회원이_한_글에_한_번만_저장되고_지우면_다시_누를_수_있다() {
+        Post post = persistPost();
+        Post another = PostFixture.post(post.getAuthor());
+        Member other = MemberFixture.passwordMember("other");
+        PostLike like = post.like(post.getAuthor());
+        factory.runInTransaction(em -> {
+            em.persist(another);
+            em.persist(other);
+            em.persist(like);
+            em.persist(another.like(post.getAuthor()));
+            em.persist(post.like(other));
+        });
+
+        assertDuplicate(post.like(post.getAuthor()));
+
+        factory.runInTransaction(em -> {
+            PostLike loaded = em.find(PostLike.class, like.getId());
+            assertThat(loaded.getPost()).isEqualTo(post);
+            assertThat(loaded.getMember()).isEqualTo(post.getAuthor());
+            em.remove(loaded);
+        });
+        factory.runInTransaction(em -> em.persist(post.like(post.getAuthor())));
+    }
+
     /** orm.xml에서 nullable="false"를 빠뜨리면 여기에 나타난다. HTE_로 시작하는 것은 Hibernate의 임시 테이블이다. */
     @Test
     void 비워_둘_수_있는_열은_정해진_것뿐이다() {
@@ -611,7 +708,8 @@ class EntityMappingTest {
                         "position_histories.closed_at", "position_histories.average_exit_price",
                         "position_histories.net_pnl", "position_histories.roi", "position_histories.close_reason",
                         "orders.quantity", "orders.limit_price", "orders.limit_price_set_at",
-                        "orders.reserved_amount", "executions.pnl"));
+                        "orders.reserved_amount", "executions.pnl",
+                        "posts.deleted_at"));
     }
 
     @Test
@@ -642,6 +740,18 @@ class EntityMappingTest {
             em.persist(opened.signUp());
         });
         return opened;
+    }
+
+    private Member persistMember() {
+        Member member = MemberFixture.passwordMember();
+        factory.runInTransaction(em -> em.persist(member));
+        return member;
+    }
+
+    private Post persistPost() {
+        Post post = PostFixture.post(persistMember());
+        factory.runInTransaction(em -> em.persist(post));
+        return post;
     }
 
     private Market persistMarket() {

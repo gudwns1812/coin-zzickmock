@@ -467,6 +467,27 @@
         </attributes>
     </entity>
 
+    <entity class="coin.coinzzickmock.domain.comment.Comment">
+        <table name="comments"/>
+        <attributes>
+            <basic name="content">
+                <column name="content" nullable="false" length="1000" updatable="false"/>
+            </basic>
+            <basic name="createdAt">
+                <column name="created_at" nullable="false" updatable="false"/>
+            </basic>
+            <basic name="deletedAt">
+                <column name="deleted_at"/>
+            </basic>
+            <many-to-one name="post" fetch="LAZY" optional="false">
+                <join-column name="post_id" nullable="false" updatable="false"/>
+            </many-to-one>
+            <many-to-one name="author" fetch="LAZY" optional="false">
+                <join-column name="author_id" nullable="false" updatable="false"/>
+            </many-to-one>
+        </attributes>
+    </entity>
+
     <embeddable class="coin.coinzzickmock.domain.market.FundingSchedule">
         <attributes>
             <basic name="intervalHours">

@@ -16,6 +16,7 @@ import coin.coinzzickmock.domain.account.Refill;
 import coin.coinzzickmock.domain.account.TradingSetting;
 import coin.coinzzickmock.domain.coin.Coin;
 import coin.coinzzickmock.domain.coin.CoinFixture;
+import coin.coinzzickmock.domain.comment.Comment;
 import coin.coinzzickmock.domain.execution.Execution;
 import coin.coinzzickmock.domain.market.CoinQuantity;
 import coin.coinzzickmock.domain.market.FundingSchedule;
@@ -83,7 +84,7 @@ class EntityMappingTest {
                 .managedClasses(Coin.class, Market.class, Member.class, GoogleIdentity.class, PasswordCredential.class,
                         Account.class, Refill.class, TradingSetting.class, BalanceChange.class,
                         Position.class, PositionHistory.class, Order.class, Execution.class,
-                        Post.class, PostLike.class)
+                        Post.class, Comment.class, PostLike.class)
                 .mappingFiles("META-INF/orm.xml")
                 .jdbcUrl("jdbc:h2:mem:domain;MODE=MySQL")
                 .schemaToolingAction(Action.CREATE_DROP)
@@ -627,15 +628,21 @@ class EntityMappingTest {
     }
 
     @Test
-    void 가장_큰_본문과_가장_긴_제목을_저장할_수_있다() {
+    void 가장_큰_본문과_가장_긴_제목과_댓글을_저장할_수_있다() {
         PostContentFixture content = PostContentFixture.ofDocument("가".repeat(87_381) + "a",
                 PostContentFixture.document(PostContentFixture.text("글")));
         Post post = Post.write(persistMember(), PostCategory.CHAT, "가".repeat(200),
                 content.json(), content.reader(), NOW);
-        factory.runInTransaction(em -> em.persist(post));
+        Comment comment = Comment.write(post, post.getAuthor(), "가".repeat(1_000), NOW);
+        factory.runInTransaction(em -> {
+            em.persist(post);
+            em.persist(comment);
+        });
 
-        factory.runInTransaction(em ->
-                assertThat(em.find(Post.class, post.getId()).getContent().json()).isEqualTo(content.json()));
+        factory.runInTransaction(em -> {
+            assertThat(em.find(Post.class, post.getId()).getContent().json()).isEqualTo(content.json());
+            assertThat(em.find(Comment.class, comment.getId()).getContent()).hasSize(1_000);
+        });
     }
 
     /** H2의 text에는 크기 제한이 없어, 저장해 보는 것으로는 MySQL의 64KB 제한을 알 수 없다. */
@@ -669,6 +676,27 @@ class EntityMappingTest {
             assertThat(loaded.getCategory()).isEqualTo(PostCategory.CHART_ANALYSIS);
             assertThat(loaded.getContent().json()).isEqualTo(content.json());
             assertThat(loaded.getViewCount()).isEqualTo(1);
+        });
+    }
+
+    @Test
+    void 댓글을_저장하고_다시_읽으면_값이_같다() {
+        Post post = persistPost();
+        Comment comment = Comment.write(post, post.getAuthor(), "댓글", NOW);
+        factory.runInTransaction(em -> em.persist(comment));
+        factory.runInTransaction(em -> {
+            Comment loaded = em.find(Comment.class, comment.getId());
+            loaded.delete(loaded.getAuthor(), NOW.plusSeconds(1));
+        });
+
+        factory.runInTransaction(em -> {
+            Comment loaded = em.find(Comment.class, comment.getId());
+
+            assertThat(loaded.getPost()).isEqualTo(post);
+            assertThat(loaded.getAuthor()).isEqualTo(post.getAuthor());
+            assertThat(loaded.getContent()).isEqualTo("댓글");
+            assertThat(loaded.getCreatedAt()).isEqualTo(NOW);
+            assertThat(loaded.getDeletedAt()).isEqualTo(NOW.plusSeconds(1));
         });
     }
 
@@ -709,7 +737,7 @@ class EntityMappingTest {
                         "position_histories.net_pnl", "position_histories.roi", "position_histories.close_reason",
                         "orders.quantity", "orders.limit_price", "orders.limit_price_set_at",
                         "orders.reserved_amount", "executions.pnl",
-                        "posts.deleted_at"));
+                        "posts.deleted_at", "comments.deleted_at"));
     }
 
     @Test

@@ -42,11 +42,14 @@ import coin.coinzzickmock.domain.position.CloseResult;
 import coin.coinzzickmock.domain.position.Position;
 import coin.coinzzickmock.domain.position.PositionHistory;
 import coin.coinzzickmock.domain.position.PositionSide;
+import coin.coinzzickmock.domain.post.ContentImage;
 import coin.coinzzickmock.domain.post.Post;
 import coin.coinzzickmock.domain.post.PostCategory;
 import coin.coinzzickmock.domain.post.PostContentFixture;
 import coin.coinzzickmock.domain.post.PostFixture;
 import coin.coinzzickmock.domain.post.PostLike;
+import coin.coinzzickmock.domain.postimage.PostImage;
+import coin.coinzzickmock.domain.postimage.PostImageStatus;
 import coin.coinzzickmock.domain.shared.Email;
 import coin.coinzzickmock.domain.shared.Usdt;
 import jakarta.persistence.EntityManager;
@@ -84,7 +87,7 @@ class EntityMappingTest {
                 .managedClasses(Coin.class, Market.class, Member.class, GoogleIdentity.class, PasswordCredential.class,
                         Account.class, Refill.class, TradingSetting.class, BalanceChange.class,
                         Position.class, PositionHistory.class, Order.class, Execution.class,
-                        Post.class, Comment.class, PostLike.class)
+                        Post.class, Comment.class, PostLike.class, PostImage.class)
                 .mappingFiles("META-INF/orm.xml")
                 .jdbcUrl("jdbc:h2:mem:domain;MODE=MySQL")
                 .schemaToolingAction(Action.CREATE_DROP)
@@ -725,6 +728,42 @@ class EntityMappingTest {
         factory.runInTransaction(em -> em.persist(post.like(post.getAuthor())));
     }
 
+    @Test
+    void 글_이미지를_저장하고_다시_읽으면_값이_같고_붙였다_뗄_수_있다() {
+        Post post = persistPost();
+        ContentImage chart = PostContentFixture.contentImage("chart");
+        PostImage image = PostImage.prepare(post.getAuthor(), chart.objectKey(), chart.url());
+        factory.runInTransaction(em -> em.persist(image));
+        factory.runInTransaction(em ->
+                em.find(PostImage.class, image.getId()).attachTo(em.find(Post.class, post.getId()), chart));
+
+        factory.runInTransaction(em -> {
+            PostImage loaded = em.find(PostImage.class, image.getId());
+
+            assertThat(loaded.getUploader()).isEqualTo(post.getAuthor());
+            assertThat(loaded.getPost()).isEqualTo(post);
+            assertThat(loaded.getObjectKey()).isEqualTo(chart.objectKey());
+            assertThat(loaded.getUrl()).isEqualTo(chart.url());
+            assertThat(loaded.getStatus()).isEqualTo(PostImageStatus.ATTACHED);
+            loaded.attachTo(em.getReference(Post.class, post.getId()), chart);
+            loaded.detach();
+        });
+
+        factory.runInTransaction(em -> {
+            PostImage loaded = em.find(PostImage.class, image.getId());
+            assertThat(loaded.getPost()).isNull();
+            assertThat(loaded.getStatus()).isEqualTo(PostImageStatus.ORPHANED);
+        });
+    }
+
+    @Test
+    void 이름이_같은_글_이미지를_두_번_저장할_수_없다() {
+        Member uploader = persistMember();
+        factory.runInTransaction(em -> em.persist(PostImage.prepare(uploader, "a", "https://a.com/1")));
+
+        assertDuplicate(PostImage.prepare(uploader, "a", "https://a.com/2"));
+    }
+
     /** orm.xml에서 nullable="false"를 빠뜨리면 여기에 나타난다. HTE_로 시작하는 것은 Hibernate의 임시 테이블이다. */
     @Test
     void 비워_둘_수_있는_열은_정해진_것뿐이다() {
@@ -737,7 +776,7 @@ class EntityMappingTest {
                         "position_histories.net_pnl", "position_histories.roi", "position_histories.close_reason",
                         "orders.quantity", "orders.limit_price", "orders.limit_price_set_at",
                         "orders.reserved_amount", "executions.pnl",
-                        "posts.deleted_at", "comments.deleted_at"));
+                        "posts.deleted_at", "comments.deleted_at", "post_images.post_id"));
     }
 
     @Test

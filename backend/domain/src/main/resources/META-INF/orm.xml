@@ -488,6 +488,28 @@
         </attributes>
     </entity>
 
+    <entity class="coin.coinzzickmock.domain.postimage.PostImage">
+        <table name="post_images"/>
+        <attributes>
+            <basic name="objectKey">
+                <column name="object_key" nullable="false" length="255" updatable="false"/>
+            </basic>
+            <basic name="url">
+                <column name="url" nullable="false" length="500" updatable="false"/>
+            </basic>
+            <basic name="status">
+                <column name="status" nullable="false" length="20"/>
+                <enumerated>STRING</enumerated>
+            </basic>
+            <many-to-one name="uploader" fetch="LAZY" optional="false">
+                <join-column name="uploader_id" nullable="false" updatable="false"/>
+            </many-to-one>
+            <many-to-one name="post" fetch="LAZY">
+                <join-column name="post_id"/>
+            </many-to-one>
+        </attributes>
+    </entity>
+
     <embeddable class="coin.coinzzickmock.domain.market.FundingSchedule">
         <attributes>
             <basic name="intervalHours">

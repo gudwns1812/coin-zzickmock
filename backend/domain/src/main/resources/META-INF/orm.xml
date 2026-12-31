@@ -424,6 +424,92 @@
         </attributes>
     </entity>
 
+    <entity class="coin.coinzzickmock.domain.post.Post">
+        <table name="posts"/>
+        <attributes>
+            <basic name="category">
+                <column name="category" nullable="false" length="20"/>
+                <enumerated>STRING</enumerated>
+            </basic>
+            <basic name="title">
+                <column name="title" nullable="false" length="200"/>
+            </basic>
+            <!-- 글을 고칠 때 그사이 오른 조회수를 덮어쓰지 않는다 -->
+            <basic name="viewCount">
+                <column name="view_count" nullable="false" updatable="false"/>
+            </basic>
+            <basic name="createdAt">
+                <column name="created_at" nullable="false" updatable="false"/>
+            </basic>
+            <basic name="deletedAt">
+                <column name="deleted_at"/>
+            </basic>
+            <many-to-one name="author" fetch="LAZY" optional="false">
+                <join-column name="author_id" nullable="false" updatable="false"/>
+            </many-to-one>
+            <embedded name="content">
+                <attribute-override name="json">
+                    <column name="content" nullable="false" column-definition="mediumtext"/>
+                </attribute-override>
+            </embedded>
+        </attributes>
+    </entity>
+
+    <entity class="coin.coinzzickmock.domain.post.PostLike">
+        <table name="post_likes"/>
+        <attributes>
+            <many-to-one name="post" fetch="LAZY" optional="false">
+                <join-column name="post_id" nullable="false" updatable="false"/>
+            </many-to-one>
+            <many-to-one name="member" fetch="LAZY" optional="false">
+                <join-column name="member_id" nullable="false" updatable="false"/>
+            </many-to-one>
+        </attributes>
+    </entity>
+
+    <entity class="coin.coinzzickmock.domain.comment.Comment">
+        <table name="comments"/>
+        <attributes>
+            <basic name="content">
+                <column name="content" nullable="false" length="1000" updatable="false"/>
+            </basic>
+            <basic name="createdAt">
+                <column name="created_at" nullable="false" updatable="false"/>
+            </basic>
+            <basic name="deletedAt">
+                <column name="deleted_at"/>
+            </basic>
+            <many-to-one name="post" fetch="LAZY" optional="false">
+                <join-column name="post_id" nullable="false" updatable="false"/>
+            </many-to-one>
+            <many-to-one name="author" fetch="LAZY" optional="false">
+                <join-column name="author_id" nullable="false" updatable="false"/>
+            </many-to-one>
+        </attributes>
+    </entity>
+
+    <entity class="coin.coinzzickmock.domain.postimage.PostImage">
+        <table name="post_images"/>
+        <attributes>
+            <basic name="objectKey">
+                <column name="object_key" nullable="false" length="255" updatable="false"/>
+            </basic>
+            <basic name="url">
+                <column name="url" nullable="false" length="500" updatable="false"/>
+            </basic>
+            <basic name="status">
+                <column name="status" nullable="false" length="20"/>
+                <enumerated>STRING</enumerated>
+            </basic>
+            <many-to-one name="uploader" fetch="LAZY" optional="false">
+                <join-column name="uploader_id" nullable="false" updatable="false"/>
+            </many-to-one>
+            <many-to-one name="post" fetch="LAZY">
+                <join-column name="post_id"/>
+            </many-to-one>
+        </attributes>
+    </entity>
+
     <embeddable class="coin.coinzzickmock.domain.market.FundingSchedule">
         <attributes>
             <basic name="intervalHours">
